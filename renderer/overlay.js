@@ -842,9 +842,23 @@
     startVideo(node);
   }
 
+  var scheduledDelay = 0;
+  var REALTIME_POLL_FLOOR_MS = 10000;
+
+  function pollDelay() {
+    var base = pollMs;
+    if (base < 2000) base = 2000;
+    if (base > 300000) base = 300000;
+    if (store.realtimeOpen && store.realtimeOpen() && base < REALTIME_POLL_FLOOR_MS) return REALTIME_POLL_FLOOR_MS;
+    return base;
+  }
+
   function schedule() {
+    var delay = pollDelay();
+    if (pollTimer && scheduledDelay === delay) return;
+    scheduledDelay = delay;
     if (pollTimer) window.clearInterval(pollTimer);
-    pollTimer = window.setInterval(poll, pollMs);
+    pollTimer = window.setInterval(poll, delay);
   }
 
   function logoPart(doc, id) {
@@ -1207,15 +1221,31 @@
   }
 
   function poll() {
+    var startedGen;
     if (polling) return;
     polling = true;
-    store.read(function (err, doc) {
+    startedGen = store.saveGeneration ? store.saveGeneration() : 0;
+    store.read(function (err, doc, source, gen) {
       polling = false;
       if (err) {
         hideStatus();
+        schedule();
+        return;
+      }
+      if (store.isSaving && store.isSaving()) {
+        schedule();
+        return;
+      }
+      if (typeof startedGen === "number" && store.saveGeneration && startedGen !== store.saveGeneration()) {
+        schedule();
+        return;
+      }
+      if (typeof gen === "number" && store.saveGeneration && gen !== store.saveGeneration()) {
+        schedule();
         return;
       }
       deliver(doc);
+      schedule();
     });
   }
 
