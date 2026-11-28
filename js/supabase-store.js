@@ -15,6 +15,15 @@
     var base = String(runtime.supabaseUrl || "").replace(/\/$/, "");
     var key = runtime.supabaseKey;
     var pollMs = runtime.pollMs || 2000;
+    var loaded = false;
+    var saveQueue = [];
+    var saveActive = false;
+    var saveGeneration = 0;
+    var adsRpcAvailable = true;
+    var socketOpen = false;
+    var REALTIME_THROTTLE_MS = 2000;
+    var realtimeAt = 0;
+    var realtimeTimer = null;
 
     /*
      * PostgREST treats an unknown query param as a column filter.
@@ -67,7 +76,9 @@
               try { parsed = JSON.parse(text); } catch (e) { parsed = text; }
             }
             if (!response.ok) {
-              callback(new Error(errorText(parsed, response.status)));
+              var error = new Error(errorText(parsed, response.status));
+              error.status = response.status;
+              callback(error);
               return;
             }
             callback(null, parsed);
@@ -91,7 +102,9 @@
           try { parsed = JSON.parse(xhr.responseText); } catch (e2) { parsed = xhr.responseText; }
         }
         if (xhr.status < 200 || xhr.status >= 300) {
-          callback(new Error(errorText(parsed, xhr.status)));
+          var error = new Error(errorText(parsed, xhr.status));
+          error.status = xhr.status;
+          callback(error);
           return;
         }
         callback(null, parsed);
@@ -309,11 +322,15 @@
       var pending = 4;
       var failed = false;
       var bag = {};
+      var gen = saveGeneration;
       function done(name, rows) {
         if (failed) return;
         bag[name] = rows || [];
         pending -= 1;
-        if (pending === 0) callback(null, assemble(bag.settings, bag.assets, bag.grounds, bag.links), "supabase");
+        if (pending === 0) {
+          loaded = true;
+          callback(null, assemble(bag.settings, bag.assets, bag.grounds, bag.links), "supabase", gen);
+        }
       }
       function fail(err) {
         if (failed) return;
@@ -338,91 +355,159 @@
       return value ? value : null;
     }
 
-    function write(doc, callback) {
-      withToken(function (err, token) {
-        var assets = [];
-        var grounds = [];
-        var links = [];
-        var assetIds = [];
-        var groundIds = [];
-        var i;
-        var j;
-        var asset;
-        var ground;
-        if (err) { callback(err); return; }
-        for (i = 0; i < (doc.assets || []).length; i++) {
-          asset = doc.assets[i];
-          assetIds.push(asset.id);
-          assets.push({
-            id: asset.id,
-            kind: asset.kind,
-            label: asset.label,
-            description: asset.description || "",
-            storage_path: asset.storage_path,
-            mime: asset.mime || null,
-            size: asset.size || null,
-            logo_type: asset.logo_type || null,
-            media_type: asset.kind === "ad" ? (asset.media_type === "image" ? "image" : "video") : null,
-            auto_return: asset.kind === "ad" && asset.media_type !== "image" ? asset.auto_return !== false : null,
-            logo_scale: asset.kind === "logo" && asset.logo_scale != null ? asset.logo_scale : null,
-            duration_seconds: asset.kind === "ad" && asset.duration_seconds != null ? asset.duration_seconds : null,
-            created_at: asset.created_at
-          });
-        }
-        for (i = 0; i < (doc.grounds || []).length; i++) {
-          ground = doc.grounds[i];
-          groundIds.push(ground.id);
-          grounds.push({
-            id: ground.id,
-            name: ground.name,
-            short_link: ground.short_link,
-            resolved_url: ground.resolved_url,
-            device: ground.device,
-            score_url: ground.score_url,
-            logo_age_id: emptyToNull(ground.logos && ground.logos.age_group_sponsor),
-            logo_tournament_id: emptyToNull(ground.logos && ground.logos.tournament),
-            logo_cricketcraze_id: emptyToNull(ground.logos && ground.logos.cricketcraze),
-            mode: ground.mode || "logos_score",
-            active_ad_id: emptyToNull(ground.active_ad),
-            layout: ground.layout || null,
-            external_video_audio: ground.external_video_audio === true,
-            score_overlays: ground.score_overlays || [],
-            show_subscribe_ticker: ground.show_subscribe_ticker !== false,
-            ticker_trigger_at: ground.ticker_trigger_at || null,
-            updated_at: ground.updated_at
-          });
-          for (j = 0; j < (ground.ad_ids || []).length; j++) {
-            links.push({ ground_id: ground.id, asset_id: ground.ad_ids[j], position: j });
+    function enqueueSave(task, callback) {
+      saveGeneration += 1;
+      saveQueue.push({ task: task, callback: callback });
+      pumpSaves();
+    }
+
+    function pumpSaves() {
+      var job;
+      if (saveActive || !saveQueue.length) return;
+      saveActive = true;
+      job = saveQueue.shift();
+      job.task(function () {
+        var args = arguments;
+        saveActive = false;
+        if (job.callback) job.callback.apply(null, args);
+        pumpSaves();
+      });
+    }
+
+    function isSaving() {
+      return saveActive || saveQueue.length > 0;
+    }
+
+    function currentSaveGeneration() {
+      return saveGeneration;
+    }
+
+    function realtimeOpen() {
+      return socketOpen;
+    }
+
+    /*
+     * A full-config write used to DELETE every pp_ground_ads row for every
+     * ground, then insert them again. A stalled request died after the
+     * DELETE and left all 8 grounds with no ads. That path now requires
+     * an explicit bulk flag, refuses an empty or unloaded copy, and
+     * replaces each ground's ads in its own call.
+     */
+    function write(doc, options, callback) {
+      if (typeof options === "function") {
+        callback = options;
+        options = {};
+      }
+      options = options || {};
+      if (!options.bulk) {
+        callback(new Error("Full-config save is only for an explicit bulk action. Nothing was deleted."));
+        return;
+      }
+      if (!liveCopy(doc) || !doc.grounds.length || !doc.assets.length) {
+        callback(new Error("Config is empty, not loaded, or not from Supabase. Nothing was deleted."));
+        return;
+      }
+      enqueueSave(function (done) {
+        withToken(function (err, token) {
+          var assets = [];
+          var grounds = [];
+          var assetIds = [];
+          var groundIds = [];
+          var i;
+          var asset;
+          var ground;
+          if (err) { done(err); return; }
+          if (!liveCopy(doc) || !doc.grounds.length || !doc.assets.length) {
+            done(new Error("Config is empty, not loaded, or not from Supabase. Nothing was deleted."));
+            return;
           }
-        }
-        rest("pp_settings?on_conflict=id", "POST", token, [{
-          id: 1,
-          poll_ms: doc.poll_ms || pollMs,
-          auto_return_on_end: doc.auto_return_on_end !== false,
-          ticker_enabled: doc.ticker_enabled !== false,
-          ticker_interval_seconds: doc.ticker_interval_seconds || 600,
-          ticker_duration_seconds: doc.ticker_duration_seconds || 20,
-          ticker_messages: doc.ticker_messages || null
-        }], "resolution=merge-duplicates,return=minimal", function (settingsErr) {
-          if (settingsErr) { callback(settingsErr); return; }
-          upsert("pp_assets", assets, token, function (assetErr) {
-            if (assetErr) { callback(assetErr); return; }
-            upsert("pp_grounds", grounds, token, function (groundErr) {
-              if (groundErr) { callback(groundErr); return; }
-              replaceLinks(links, groundIds, token, function (linkErr) {
-                if (linkErr) { callback(linkErr); return; }
-                removeMissing("pp_grounds", groundIds, token, function (delGroundErr) {
-                  if (delGroundErr) { callback(delGroundErr); return; }
-                  removeMissing("pp_assets", assetIds, token, function (delAssetErr) {
-                    if (delAssetErr) callback(delAssetErr);
-                    else callback(null, doc, "supabase");
-                  });
-                });
+          for (i = 0; i < doc.assets.length; i++) {
+            asset = doc.assets[i];
+            if (!asset || !asset.id) continue;
+            assetIds.push(asset.id);
+            assets.push(assetRow(asset));
+          }
+          for (i = 0; i < doc.grounds.length; i++) {
+            ground = doc.grounds[i];
+            if (!ground || !ground.id) continue;
+            groundIds.push(ground.id);
+            grounds.push(groundRow(ground, true));
+          }
+          if (!assetIds.length || !groundIds.length) {
+            done(new Error("Refusing a full save with nothing to keep. Nothing was deleted."));
+            return;
+          }
+          rest("pp_settings?on_conflict=id", "POST", token, [settingsRow(doc)], "resolution=merge-duplicates,return=minimal", function (settingsErr) {
+            if (settingsErr) { done(settingsErr); return; }
+            upsert("pp_assets", assets, token, function (assetErr) {
+              if (assetErr) { done(assetErr); return; }
+              upsert("pp_grounds", grounds, token, function (groundErr) {
+                if (groundErr) { done(groundErr); return; }
+                writeAdsAt(0);
               });
             });
           });
+          function writeAdsAt(index) {
+            var item;
+            if (index >= doc.grounds.length) {
+              removeMissing("pp_grounds", groundIds, token, function (delGroundErr) {
+                if (delGroundErr) { done(delGroundErr); return; }
+                removeMissing("pp_assets", assetIds, token, function (delAssetErr) {
+                  if (delAssetErr) done(delAssetErr);
+                  else done(null, doc, "supabase");
+                });
+              });
+              return;
+            }
+            item = doc.grounds[index];
+            if (!item || !item.id || !item.ad_ids || !item.ad_ids.length) {
+              writeAdsAt(index + 1);
+              return;
+            }
+            setGroundAds(item.id, item.ad_ids, token, function (linkErr) {
+              if (linkErr) { done(linkErr); return; }
+              writeAdsAt(index + 1);
+            });
+          }
         });
-      });
+      }, callback);
+    }
+
+    function liveCopy(doc) {
+      if (!loaded) return false;
+      if (!doc || !doc.grounds || !doc.assets) return false;
+      if (doc.adapter && doc.adapter !== "supabase") return false;
+      return true;
+    }
+
+    function settingsRow(doc) {
+      return {
+        id: 1,
+        poll_ms: doc.poll_ms || pollMs,
+        auto_return_on_end: doc.auto_return_on_end !== false,
+        ticker_enabled: doc.ticker_enabled !== false,
+        ticker_interval_seconds: doc.ticker_interval_seconds || 600,
+        ticker_duration_seconds: doc.ticker_duration_seconds || 20,
+        ticker_messages: doc.ticker_messages || null
+      };
+    }
+
+    function assetRow(asset) {
+      return {
+        id: asset.id,
+        kind: asset.kind,
+        label: asset.label,
+        description: asset.description || "",
+        storage_path: asset.storage_path,
+        mime: asset.mime || null,
+        size: asset.size || null,
+        logo_type: asset.logo_type || null,
+        media_type: asset.kind === "ad" ? (asset.media_type === "image" ? "image" : "video") : null,
+        auto_return: asset.kind === "ad" && asset.media_type !== "image" ? asset.auto_return !== false : null,
+        logo_scale: asset.kind === "logo" && asset.logo_scale != null ? asset.logo_scale : null,
+        duration_seconds: asset.kind === "ad" && asset.duration_seconds != null ? asset.duration_seconds : null,
+        created_at: asset.created_at
+      };
     }
 
     function groundRow(ground, live) {
@@ -483,29 +568,104 @@
         options = {};
       }
       options = options || {};
-      withToken(function (err, token) {
-        var links = [];
-        var j;
-        if (err) { callback(err); return; }
-        if (!ground || !ground.id) {
-          callback(new Error("Saved 0 rows. This ground has no id."));
-          return;
-        }
-        for (j = 0; j < (ground.ad_ids || []).length; j++) {
-          links.push({ ground_id: ground.id, asset_id: ground.ad_ids[j], position: j });
-        }
-        rest("pp_grounds?on_conflict=id", "POST", token, [groundRow(ground, !!options.live)], "resolution=merge-duplicates,return=representation", function (saveErr, rows) {
-          if (saveErr) { callback(saveErr); return; }
-          if (!rows || !rows.length) {
-            callback(new Error("Saved 0 rows. This account may not be allowed to update " + (ground.name || ground.id) + "."));
-            return;
-          }
-          replaceLinks(links, [ground.id], token, function (linkErr) {
-            if (linkErr) { callback(linkErr); return; }
-            callback(null, groundFromRow(rows[0], ground.ad_ids), rows.length);
+      if (!ground || !ground.id) {
+        callback(new Error("Saved 0 rows. This ground has no id."));
+        return;
+      }
+      if (!loaded) {
+        callback(new Error("Config is not loaded from Supabase. Nothing was deleted."));
+        return;
+      }
+      enqueueSave(function (done) {
+        withToken(function (err, token) {
+          if (err) { done(err); return; }
+          rest("pp_grounds?on_conflict=id", "POST", token, [groundRow(ground, !!options.live)], "resolution=merge-duplicates,return=representation", function (saveErr, rows) {
+            if (saveErr) { done(saveErr); return; }
+            if (!rows || !rows.length) {
+              done(new Error("Saved 0 rows. This account may not be allowed to update " + (ground.name || ground.id) + "."));
+              return;
+            }
+            if (!ground.ad_ids) {
+              done(null, groundFromRow(rows[0], []), rows.length);
+              return;
+            }
+            setGroundAds(ground.id, ground.ad_ids, token, function (linkErr) {
+              if (linkErr) { done(linkErr); return; }
+              done(null, groundFromRow(rows[0], ground.ad_ids), rows.length);
+            });
           });
         });
-      });
+      }, callback);
+    }
+
+    function writeSettings(doc, callback) {
+      if (!loaded || !doc) {
+        callback(new Error("Config is not loaded from Supabase. Nothing was saved."));
+        return;
+      }
+      enqueueSave(function (done) {
+        withToken(function (err, token) {
+          if (err) { done(err); return; }
+          rest("pp_settings?on_conflict=id", "POST", token, [settingsRow(doc)], "resolution=merge-duplicates,return=minimal", function (saveErr) {
+            if (saveErr) done(saveErr);
+            else done(null, doc, "supabase");
+          });
+        });
+      }, callback);
+    }
+
+    function writeAssets(assets, callback) {
+      var rows = [];
+      var i;
+      if (!loaded) {
+        callback(new Error("Config is not loaded from Supabase. Nothing was saved."));
+        return;
+      }
+      for (i = 0; i < (assets || []).length; i++) {
+        if (assets[i] && assets[i].id) rows.push(assetRow(assets[i]));
+      }
+      if (!rows.length) { callback(null); return; }
+      enqueueSave(function (done) {
+        withToken(function (err, token) {
+          if (err) { done(err); return; }
+          upsert("pp_assets", rows, token, function (saveErr) {
+            if (saveErr) done(saveErr);
+            else done(null, rows.length);
+          });
+        });
+      }, callback);
+    }
+
+    function deleteAsset(id, callback) {
+      if (!loaded || !id) {
+        callback(new Error("Config is not loaded from Supabase. Nothing was deleted."));
+        return;
+      }
+      enqueueSave(function (done) {
+        withToken(function (err, token) {
+          if (err) { done(err); return; }
+          rest("pp_assets?id=eq." + encodeURIComponent(id), "DELETE", token, null, "return=minimal", function (delErr) {
+            if (delErr) done(delErr);
+            else done(null);
+          });
+        });
+      }, callback);
+    }
+
+    function deleteGround(id, callback) {
+      if (!loaded || !id) {
+        callback(new Error("Config is not loaded from Supabase. Nothing was deleted."));
+        return;
+      }
+      enqueueSave(function (done) {
+        withToken(function (err, token) {
+          if (err) { done(err); return; }
+          rest("pp_grounds?id=eq." + encodeURIComponent(id), "DELETE", token, null, "return=minimal", function (delErr) {
+            if (delErr) done(delErr);
+            else done(null);
+          });
+        });
+      }, callback);
     }
 
     function returnToLogos(groundId, adId, seenAt, callback) {
@@ -535,28 +695,83 @@
       return parts.join(",");
     }
 
-    function replaceLinks(links, groundIds, token, callback) {
-      function postLinks() {
-        if (!links.length) { callback(null); return; }
-        rest("pp_ground_ads", "POST", token, links, "return=minimal", callback);
+    function cleanAdIds(assetIds) {
+      var out = [];
+      var i;
+      var id;
+      if (!assetIds) return null;
+      for (i = 0; i < assetIds.length; i++) {
+        id = assetIds[i];
+        if (!id || out.indexOf(id) !== -1) continue;
+        out.push(id);
       }
-      /* No grounds means there are no junction rows to replace. An unfiltered
-         DELETE is rejected by PostgREST ("DELETE requires a WHERE clause"). */
-      if (!groundIds.length) {
-        postLinks();
+      return out;
+    }
+
+    function rpcMissing(err) {
+      var msg = err && err.message ? String(err.message) : "";
+      if (err && err.status === 404) return true;
+      return msg.indexOf("Could not find the function") !== -1
+        || msg.indexOf("PGRST202") !== -1
+        || msg.indexOf("schema cache") !== -1;
+    }
+
+    /*
+     * Before pp_set_ground_ads exists, keep every ad that should stay by
+     * upserting first and only then deleting rows that are no longer in
+     * the list. A cut-off request cannot leave the ground with zero ads.
+     */
+    function diffGroundAds(groundId, assetIds, token, callback) {
+      var rows = [];
+      var i;
+      for (i = 0; i < assetIds.length; i++) {
+        rows.push({ ground_id: groundId, asset_id: assetIds[i], position: i });
+      }
+      function deleteExtras() {
+        var filter = "pp_ground_ads?ground_id=eq." + encodeURIComponent(groundId);
+        if (assetIds.length) filter += "&asset_id=not.in.(" + quotedList(assetIds) + ")";
+        rest(filter, "DELETE", token, null, "return=minimal", callback);
+      }
+      if (!rows.length) {
+        deleteExtras();
         return;
       }
-      rest("pp_ground_ads?ground_id=in.(" + quotedList(groundIds) + ")", "DELETE", token, null, "return=minimal", function (err) {
+      rest("pp_ground_ads?on_conflict=ground_id,asset_id", "POST", token, rows, "resolution=merge-duplicates,return=minimal", function (err) {
         if (err) { callback(err); return; }
-        postLinks();
+        deleteExtras();
+      });
+    }
+
+    function setGroundAds(groundId, assetIds, token, callback) {
+      var ids = cleanAdIds(assetIds);
+      if (!loaded || !groundId) {
+        callback(new Error("Config is not loaded from Supabase. Ads were not changed."));
+        return;
+      }
+      if (!ids) { callback(null); return; }
+      if (!adsRpcAvailable) {
+        diffGroundAds(groundId, ids, token, callback);
+        return;
+      }
+      rest("rpc/pp_set_ground_ads", "POST", token, {
+        p_ground_id: groundId,
+        p_asset_ids: ids
+      }, null, function (err) {
+        if (err && rpcMissing(err)) {
+          adsRpcAvailable = false;
+          diffGroundAds(groundId, ids, token, callback);
+          return;
+        }
+        callback(err);
       });
     }
 
     function removeMissing(table, ids, token, callback) {
-      var filter = !ids.length
-        ? "?id=not.is.null"
-        : "?id=not.in.(" + quotedList(ids) + ")";
-      rest(table + filter, "DELETE", token, null, "return=minimal", callback);
+      if (!loaded || !ids || !ids.length) {
+        callback(null);
+        return;
+      }
+      rest(table + "?id=not.in.(" + quotedList(ids) + ")", "DELETE", token, null, "return=minimal", callback);
     }
 
     function subscribe(listener) {
@@ -576,6 +791,7 @@
         try { ws = new global.WebSocket(wsUrl); }
         catch (e) { return; }
         ws.onopen = function () {
+          socketOpen = true;
           send("realtime:pulseplay-grounds", "phx_join", {
             config: {
               broadcast: { self: false },
@@ -589,19 +805,51 @@
           var msg;
           try { msg = JSON.parse(event.data); } catch (e) { return; }
           if (!msg || !msg.event || msg.event.indexOf("postgres_changes") === -1) return;
-          read(function (err, doc) {
-            if (!err && doc) listener(null, doc, "realtime");
-          });
+          scheduleRealtime();
         };
         ws.onclose = function () {
+          socketOpen = false;
           if (!stopped) global.setTimeout(connect, 5000);
         };
+      }
+      function deliverRealtime() {
+        read(function (err, doc, source, gen) {
+          if (stopped || err || !doc) return;
+          if (gen !== saveGeneration || saveActive || saveQueue.length) return;
+          listener(null, doc, "realtime", gen);
+        });
+      }
+      function scheduleRealtime() {
+        var now = new Date().getTime();
+        var wait;
+        if (!realtimeAt || now - realtimeAt >= REALTIME_THROTTLE_MS) {
+          realtimeAt = now;
+          if (realtimeTimer) {
+            global.clearTimeout(realtimeTimer);
+            realtimeTimer = null;
+          }
+          deliverRealtime();
+          return;
+        }
+        if (realtimeTimer) return;
+        wait = REALTIME_THROTTLE_MS - (now - realtimeAt);
+        realtimeTimer = global.setTimeout(function () {
+          realtimeTimer = null;
+          realtimeAt = new Date().getTime();
+          deliverRealtime();
+        }, wait);
       }
       connect();
       beat = global.setInterval(function () { send("phoenix", "heartbeat", {}); }, 25000);
       return function () {
         stopped = true;
+        socketOpen = false;
+        realtimeAt = 0;
         global.clearInterval(beat);
+        if (realtimeTimer) {
+          global.clearTimeout(realtimeTimer);
+          realtimeTimer = null;
+        }
         if (ws) {
           try { ws.close(); } catch (e) {}
         }
@@ -701,6 +949,13 @@
       read: read,
       write: write,
       writeGround: writeGround,
+      writeSettings: writeSettings,
+      writeAssets: writeAssets,
+      deleteAsset: deleteAsset,
+      deleteGround: deleteGround,
+      isSaving: isSaving,
+      saveGeneration: currentSaveGeneration,
+      realtimeOpen: realtimeOpen,
       returnToLogos: returnToLogos,
       reset: reset,
       subscribe: subscribe,

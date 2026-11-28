@@ -19,6 +19,9 @@
   var controlsSig = "";
   var setupSection = "controls";
   var polling = false;
+  var docLoaded = false;
+  var docSource = "";
+  var ADMIN_POLL_MS = 15000;
   var POLL_MIN_SECONDS = 2;
   var POLL_MAX_SECONDS = 300;
   var TICKER_LINES = [
@@ -891,7 +894,7 @@
     document.getElementById("poll-seconds").value = String(seconds);
     markPollPick(seconds);
     currentDoc.poll_ms = seconds * 1000;
-    saveDoc("Poll interval saved (" + seconds + "s). A missed live update can take that long to reach the YoloBox.");
+    saveSettings("Poll interval saved (" + seconds + "s). A missed live update can take that long to reach the YoloBox.");
   }
 
   function controlAdIds(ground) {
@@ -1510,7 +1513,7 @@
       live.logo_scale = next === 100 ? null : next / 100;
       logoSig = "";
       setupSig = null;
-      saveDoc("Saved default scale for " + live.label + ".");
+      saveAssets([live], "Saved default scale for " + live.label + ".");
     };
     scaleLabel.appendChild(document.createTextNode(" Default scale "));
     scaleLabel.appendChild(scale);
@@ -2210,25 +2213,120 @@
     window.PulsePlayStreams.show();
   }
 
+  function finishSave(err, hint, done) {
+    if (err) {
+      showBanner(err.message || "Could not save.");
+      if (done) done(err);
+      return;
+    }
+    showBanner("");
+    actionSig = "";
+    librarySig = "";
+    logoSig = "";
+    renderAll();
+    if (hint) setText(document.getElementById("save-hint"), hint);
+    if (done) done(null);
+  }
+
+  function adoptRemote(doc, source, startedGen, gen) {
+    if (!doc || !doc.grounds || !doc.assets) return false;
+    if (store.isSaving && store.isSaving()) return false;
+    if (typeof startedGen === "number" && store.saveGeneration && startedGen !== store.saveGeneration()) return false;
+    if (typeof gen === "number" && store.saveGeneration && gen !== store.saveGeneration()) return false;
+    if (useSupabase && source && source !== "supabase" && source !== "realtime") return false;
+    currentDoc = doc;
+    docLoaded = true;
+    if (source) docSource = source;
+    return true;
+  }
+
+  function supabaseReady() {
+    return useSupabase
+      && window.PulsePlayStore.chosenAdapter === "supabase"
+      && docLoaded
+      && !!currentDoc
+      && docSource !== "localStorage"
+      && docSource !== "file"
+      && docSource !== "mock"
+      && docSource !== "storage";
+  }
+
   function saveDoc(hint, done) {
     if (!isFullAdmin()) {
       showBanner("That change is for a full Pulse Play admin.");
       if (done) done(new Error("That change is for a full Pulse Play admin."));
       return;
     }
-    store.write(currentDoc, function (err) {
-      if (err) {
-        showBanner(err.message || "Could not save.");
-        if (done) done(err);
+    if (useSupabase) {
+      showBanner("That save was blocked so it could not rewrite every ground. Nothing was deleted.");
+      if (done) done(new Error("Full-config save is blocked. Nothing was deleted."));
+      return;
+    }
+    if (!currentDoc) {
+      showBanner("Config is not loaded. Nothing was saved.");
+      if (done) done(new Error("Config is not loaded."));
+      return;
+    }
+    store.write(currentDoc, function (err) { finishSave(err, hint, done); });
+  }
+
+  function saveSettings(hint, done) {
+    if (!isFullAdmin()) {
+      showBanner("That change is for a full Pulse Play admin.");
+      if (done) done(new Error("That change is for a full Pulse Play admin."));
+      return;
+    }
+    if (!currentDoc) {
+      showBanner("Config is not loaded. Nothing was saved.");
+      if (done) done(new Error("Config is not loaded."));
+      return;
+    }
+    if (useSupabase && store.writeSettings) {
+      if (!supabaseReady()) {
+        showBanner("Config is not loaded from Supabase. Nothing was saved.");
+        if (done) done(new Error("Config is not loaded from Supabase."));
         return;
       }
-      showBanner("");
-      actionSig = "";
-      librarySig = "";
-      renderAll();
-      if (hint) setText(document.getElementById("save-hint"), hint);
-      if (done) done(null);
-    });
+      store.writeSettings(currentDoc, function (err) { finishSave(err, hint, done); });
+      return;
+    }
+    store.write(currentDoc, function (err) { finishSave(err, hint, done); });
+  }
+
+  function saveAssets(assets, hint, done) {
+    if (!isFullAdmin()) {
+      showBanner("That change is for a full Pulse Play admin.");
+      if (done) done(new Error("That change is for a full Pulse Play admin."));
+      return;
+    }
+    if (useSupabase && store.writeAssets) {
+      if (!supabaseReady()) {
+        showBanner("Config is not loaded from Supabase. Nothing was saved.");
+        if (done) done(new Error("Config is not loaded from Supabase."));
+        return;
+      }
+      store.writeAssets(assets, function (err) { finishSave(err, hint, done); });
+      return;
+    }
+    if (!currentDoc) {
+      showBanner("Config is not loaded. Nothing was saved.");
+      if (done) done(new Error("Config is not loaded."));
+      return;
+    }
+    store.write(currentDoc, function (err) { finishSave(err, hint, done); });
+  }
+
+  function writeGroundsThen(ids, done) {
+    (function next(index) {
+      var ground;
+      if (index >= ids.length) { done(null); return; }
+      ground = findGround(currentDoc, ids[index]);
+      if (!ground) { next(index + 1); return; }
+      store.writeGround(ground, { live: true }, function (err) {
+        if (err) { done(err); return; }
+        next(index + 1);
+      });
+    })(0);
   }
 
   function patch(id, fields, opts) {
@@ -2241,22 +2339,22 @@
     }
     if (!opts || !opts.keepUpdatedAt) ground.updated_at = new Date().toISOString();
     hint = "Saved " + ground.name + " at " + formatTime(ground.updated_at) + ". The overlay follows within about 2 seconds, often sooner in this browser.";
-    if (!isFullAdmin() && store.writeGround) {
-      store.writeGround(ground, { live: true }, function (err) {
-        if (err) {
-          showBanner(err.message || "Could not save.");
-          if (opts && opts.onSaved) opts.onSaved(err);
-          return;
-        }
-        showBanner("");
-        actionSig = "";
-        setText(document.getElementById("save-hint"), hint);
-        renderAll();
-        if (opts && opts.onSaved) opts.onSaved(null);
-      });
+    if (!store.writeGround) {
+      saveDoc(hint, opts && opts.onSaved);
       return;
     }
-    saveDoc(hint, opts && opts.onSaved);
+    store.writeGround(ground, { live: true }, function (err) {
+      if (err) {
+        showBanner(err.message || "Could not save.");
+        if (opts && opts.onSaved) opts.onSaved(err);
+        return;
+      }
+      showBanner("");
+      actionSig = "";
+      setText(document.getElementById("save-hint"), hint);
+      renderAll();
+      if (opts && opts.onSaved) opts.onSaved(null);
+    });
   }
 
   function tickerMessagesFromDoc() {
@@ -2335,7 +2433,7 @@
     currentDoc.ticker_duration_seconds = seconds;
     currentDoc.ticker_messages = lines;
     tickerFormSig = "";
-    saveDoc("Subscribe ticker saved. Each ground picks it up on the next poll.");
+    saveSettings("Subscribe ticker saved. Each ground picks it up on the next poll.");
   }
 
   function stampTicker(groundIds) {
@@ -2351,28 +2449,30 @@
       hit = true;
     }
     if (!hit) return;
-    if (!isFullAdmin() && store.writeGround) {
-      if (!groundIds) {
-        showBanner("Showing the ticker on every ground is for a full Pulse Play admin.");
-        return;
-      }
-      (function writeNext(index) {
-        var target;
-        if (index >= groundIds.length) {
-          showBanner("");
-          setText(document.getElementById("save-hint"), "Subscribe ticker will scroll once on this ground.");
-          return;
-        }
-        target = findGround(currentDoc, groundIds[index]);
-        if (!target) { writeNext(index + 1); return; }
-        store.writeGround(target, { live: true }, function (err) {
-          if (err) { showBanner(err.message || "Could not save."); return; }
-          writeNext(index + 1);
-        });
-      })(0);
+    if (!isFullAdmin() && !groundIds) {
+      showBanner("Showing the ticker on every ground is for a full Pulse Play admin.");
       return;
     }
-    saveDoc(groundIds ? "Subscribe ticker will scroll once on this ground." : "Subscribe ticker will scroll once on every ground.");
+    if (!store.writeGround) {
+      saveDoc(groundIds ? "Subscribe ticker will scroll once on this ground." : "Subscribe ticker will scroll once on every ground.");
+      return;
+    }
+    (function writeNext(index) {
+      var target;
+      if (index >= currentDoc.grounds.length) {
+        showBanner("");
+        setText(document.getElementById("save-hint"), groundIds
+          ? "Subscribe ticker will scroll once on this ground."
+          : "Subscribe ticker will scroll once on every ground.");
+        return;
+      }
+      target = currentDoc.grounds[index];
+      if (groundIds && indexOf(groundIds, target.id) === -1) { writeNext(index + 1); return; }
+      store.writeGround(target, { live: true }, function (err) {
+        if (err) { showBanner(err.message || "Could not save."); return; }
+        writeNext(index + 1);
+      });
+    })(0);
   }
 
   function focusAds(id) {
@@ -2411,6 +2511,8 @@
     var kept;
     var n;
     var slot;
+    var affected = [];
+    var changed;
     if (!asset) return;
     if (!window.confirm("Delete " + asset.label + " from the library?")) return;
     for (i = 0; i < currentDoc.assets.length; i++) {
@@ -2419,28 +2521,51 @@
     currentDoc.assets = next;
     for (i = 0; i < currentDoc.grounds.length; i++) {
       ground = currentDoc.grounds[i];
+      changed = false;
       kept = [];
       for (n = 0; n < (ground.ad_ids || []).length; n++) {
         if (ground.ad_ids[n] !== id) kept.push(ground.ad_ids[n]);
+        else changed = true;
       }
-      ground.ad_ids = kept;
+      if (kept.length !== (ground.ad_ids || []).length) ground.ad_ids = kept;
       if (ground.active_ad === id) {
         ground.mode = "logos_score";
         ground.active_ad = null;
         ground.updated_at = new Date().toISOString();
+        changed = true;
       }
       if (ground.logos) {
         for (slot in ground.logos) {
-          if (ground.logos.hasOwnProperty(slot) && ground.logos[slot] === id) ground.logos[slot] = "";
+          if (ground.logos.hasOwnProperty(slot) && ground.logos[slot] === id) {
+            ground.logos[slot] = "";
+            changed = true;
+          }
         }
       }
+      if (changed) affected.push(ground.id);
     }
     store.deleteBlob(asset.storage_path || id, function () {
       librarySig = "";
       logoSig = "";
       actionSig = "";
       setupSig = null;
-      saveDoc("Deleted " + asset.label + ".");
+      if (!(useSupabase && store.deleteAsset && store.writeGround)) {
+        saveDoc("Deleted " + asset.label + ".");
+        return;
+      }
+      if (!supabaseReady()) {
+        showBanner("Config is not loaded from Supabase. Nothing was deleted.");
+        return;
+      }
+      writeGroundsThen(affected, function (err) {
+        if (err) {
+          showBanner(err.message || "Could not update grounds. The library item was not deleted.");
+          return;
+        }
+        store.deleteAsset(asset.id, function (delErr) {
+          finishSave(delErr, "Deleted " + asset.label + ".");
+        });
+      });
     });
   }
 
@@ -2579,6 +2704,7 @@
     var ground = findGround(currentDoc, id);
     var next = [];
     var i;
+    var previousId;
     if (!ground) return;
     if (!window.confirm("Delete " + ground.name + "?")) return;
     for (i = 0; i < currentDoc.grounds.length; i++) {
@@ -2588,13 +2714,33 @@
       showBanner("Keep at least one ground.");
       return;
     }
+    previousId = currentId;
     currentDoc.grounds = next;
     if (currentId === id) currentId = next[0].id;
     setupSig = null;
     centerSig = "";
     actionSig = "";
     controlsSig = "";
-    saveDoc("Deleted " + ground.name + ".");
+    if (!(useSupabase && store.deleteGround)) {
+      saveDoc("Deleted " + ground.name + ".");
+      return;
+    }
+    if (!supabaseReady()) {
+      currentDoc.grounds.push(ground);
+      currentId = previousId;
+      showBanner("Config is not loaded from Supabase. Nothing was deleted.");
+      return;
+    }
+    store.deleteGround(ground.id, function (err) {
+      if (err) {
+        currentDoc.grounds.push(ground);
+        currentId = previousId;
+        showBanner(err.message || "Could not delete that ground. Nothing else was changed.");
+        renderAll();
+        return;
+      }
+      finishSave(null, "Deleted " + ground.name + ".");
+    });
   }
 
   var adConvertToken = 0;
@@ -2734,7 +2880,7 @@
       librarySig = "";
       setupSig = null;
       actionSig = "";
-      saveDoc("Added " + label + " to the library. Assign it to a ground before it can go on air.");
+      saveAssets([currentDoc.assets[currentDoc.assets.length - 1]], "Added " + label + " to the library. Assign it to a ground before it can go on air.");
     });
     });
   }
@@ -2773,33 +2919,41 @@
         ids.push(asset.id);
       }
     }
-    if (ids.length) probeDurationQueue(ids, 0, false);
+    if (ids.length) probeDurationQueue(ids, 0, []);
   }
 
-  function probeDurationQueue(ids, index, changed) {
+  function probeDurationQueue(ids, index, changedIds) {
     var asset;
+    var pending;
+    var n;
     if (!currentDoc) return;
     if (index >= ids.length) {
-      if (changed) saveDoc("Saved video lengths for ads that were missing one.");
+      if (!changedIds.length || !isFullAdmin()) return;
+      pending = [];
+      for (n = 0; n < changedIds.length; n++) {
+        asset = findAsset(currentDoc, changedIds[n]);
+        if (asset) pending.push(asset);
+      }
+      if (pending.length) saveAssets(pending, "Saved video lengths for ads that were missing one.");
       return;
     }
     asset = findAsset(currentDoc, ids[index]);
     if (!asset || Number(asset.duration_seconds) > 0 || !asset.src) {
-      probeDurationQueue(ids, index + 1, changed);
+      probeDurationQueue(ids, index + 1, changedIds);
       return;
     }
     store.mediaUrl(asset.src, function (err, url) {
       if (err || !url) {
-        probeDurationQueue(ids, index + 1, changed);
+        probeDurationQueue(ids, index + 1, changedIds);
         return;
       }
       readVideoDurationFromUrl(url, false, function (seconds) {
         var live = currentDoc ? findAsset(currentDoc, ids[index]) : null;
         if (live && !(Number(live.duration_seconds) > 0) && seconds) {
           live.duration_seconds = seconds;
-          changed = true;
+          changedIds.push(ids[index]);
         }
-        probeDurationQueue(ids, index + 1, changed);
+        probeDurationQueue(ids, index + 1, changedIds);
       });
     });
   }
@@ -2915,7 +3069,7 @@
       clearLogoForm();
       logoSig = "";
       setupSig = null;
-      saveDoc("Added " + label + " to the logo library. Pick it on a ground to put it on air.");
+      saveAssets([currentDoc.assets[currentDoc.assets.length - 1]], "Added " + label + " to the logo library. Pick it on a ground to put it on air.");
     });
   }
 
@@ -3090,28 +3244,36 @@
       document.getElementById("btn-sign-out").classList.remove("is-off");
       setText(document.querySelector(".foot p"), "Live store: Supabase project cheetahs-club. Sign in with a club admin account to add grounds, ads, and logos. Add ?adapter=mock to this URL to use the local example instead.");
     }
-    store.read(function (err, doc) {
+    store.read(function (err, doc, source, gen) {
       if (err) { showBanner(err.message || "Could not read config."); return; }
-      currentDoc = doc;
+      if (!adoptRemote(doc, source, store.saveGeneration ? store.saveGeneration() : 0, gen)) return;
       currentId = doc.grounds[0] ? doc.grounds[0].id : "";
       renderAll();
       backfillMissingDurations();
     });
-    store.subscribe(function (err, doc) {
+    store.subscribe(function (err, doc, source, gen) {
       if (err || !doc) return;
-      currentDoc = doc;
+      if (!adoptRemote(doc, source || "realtime", gen, gen)) return;
       renderAll();
     });
-    window.setInterval(function () {
-      if (polling || !currentDoc) return;
-      polling = true;
-      store.read(function (err, doc) {
-        polling = false;
-        if (err || !doc) return;
-        currentDoc = doc;
-        renderAll();
-      });
-    }, (window.PulsePlayRuntime && window.PulsePlayRuntime.pollMs) || window.PulsePlayStore.DEFAULT_POLL_MS);
+    window.setInterval(refreshFromServer, ADMIN_POLL_MS);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) refreshFromServer();
+    });
+  }
+
+  function refreshFromServer() {
+    var startedGen;
+    if (polling || !currentDoc) return;
+    if (document.hidden) return;
+    if (store.isSaving && store.isSaving()) return;
+    startedGen = store.saveGeneration ? store.saveGeneration() : 0;
+    polling = true;
+    store.read(function (err, doc, source, gen) {
+      polling = false;
+      if (err || !adoptRemote(doc, source, startedGen, gen)) return;
+      renderAll();
+    });
   }
 
   var authClient = null;
