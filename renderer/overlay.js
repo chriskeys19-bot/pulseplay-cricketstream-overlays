@@ -618,6 +618,9 @@
 
   function isImageAd(ad) {
     var mime;
+    if (window.PulsePlayAutoAds && window.PulsePlayAutoAds.isStillAd) {
+      return window.PulsePlayAutoAds.isStillAd(ad);
+    }
     if (!ad) return false;
     if (ad.media_type === "image") return true;
     if (ad.media_type === "video") return false;
@@ -906,7 +909,9 @@
     var seenAt;
     var waitMs;
     clearImageChain();
-    if (!rules || !ad || !rules.shouldChain(currentDoc, ground, adId)) return;
+    if (!rules || !ad || !rules.isStillAd(ad) || !ground) return;
+    if (ground.mode !== "ad" || ground.active_ad !== adId) return;
+    if (advanceBlocking(ground, adId)) return;
     seenAt = ground.updated_at;
     waitMs = rules.remainingMs(ad, ground.ad_started_at || ground.updated_at, Date.now());
     imageChainTimer = window.setTimeout(function () {
@@ -914,8 +919,8 @@
       imageChainTimer = null;
       if (!live || live.mode !== "ad" || live.active_ad !== adId) return;
       if (String(live.updated_at || "") !== String(seenAt || "")) return;
-      if (!window.PulsePlayAutoAds.shouldChain(currentDoc, live, adId)) return;
-      persistAdvance(live, adId, seenAt);
+      if (window.PulsePlayAutoAds.shouldChain(currentDoc, live, adId)) persistAdvance(live, adId, seenAt);
+      else finishPlay(live, adId, seenAt);
     }, waitMs);
   }
 
@@ -944,11 +949,11 @@
       hideStills();
       node = stills[adId];
       parkOthers(null);
+      armImageChain(adId);
       if (!node) return;
       node.classList.add("is-active");
       if (!node.getAttribute("src")) node.setAttribute("data-want-play", "1");
       else node.removeAttribute("data-want-play");
-      armImageChain(adId);
       return;
     }
     clearImageChain();
@@ -1271,6 +1276,9 @@
     if (sig === appliedSig) {
       if (scoreFrameStale(ground)) setScore(ground);
       rearmExternal(doc, ground);
+      if (ground.mode === "ad" && ground.active_ad && isImageAd(findAd(doc, ground.active_ad))) {
+        armImageChain(ground.active_ad);
+      }
       nextPoll = doc.poll_ms || window.PulsePlayStore.DEFAULT_POLL_MS;
       if (nextPoll < 2000) nextPoll = 2000;
       if (nextPoll > 300000) nextPoll = 300000;

@@ -16,6 +16,7 @@
   if (root) root.PulsePlayAutoAds = api;
 })(typeof window !== "undefined" ? window : this, function () {
   var HOLD_FALLBACK_SECONDS = 15;
+  var STILL_HOLD_SECONDS = 5;
   var CHAIN_PAD_SECONDS = 2.5;
 
   function clean(value) {
@@ -53,8 +54,22 @@
     return playlist(doc, ground, !!(ground && ground.auto_ad_run_kind === "manual"));
   }
 
+  function isStillAd(asset) {
+    var mime;
+    var path;
+    if (!asset || asset.kind === "logo") return false;
+    if (asset.media_type === "video") return false;
+    mime = String(asset.mime || "").toLowerCase();
+    if (mime.indexOf("video/") === 0) return false;
+    if (asset.media_type === "image" || mime.indexOf("image/") === 0) return true;
+    path = String(asset.storage_path || asset.src || "").toLowerCase().split("?")[0];
+    return /\.(png|jpe?g|gif|webp|svg)$/.test(path);
+  }
+
   function holdSeconds(asset) {
-    var n = Number(asset && asset.duration_seconds);
+    var n;
+    if (isStillAd(asset)) return STILL_HOLD_SECONDS;
+    n = Number(asset && asset.duration_seconds);
     if (isFinite(n) && n > 0) return n;
     return HOLD_FALLBACK_SECONDS;
   }
@@ -86,7 +101,8 @@
   }
 
   function remainingMs(asset, startedAt, nowMs) {
-    var total = Math.round((holdSeconds(asset) + CHAIN_PAD_SECONDS) * 1000);
+    var pad = isStillAd(asset) ? 0 : CHAIN_PAD_SECONDS;
+    var total = Math.round((holdSeconds(asset) + pad) * 1000);
     var started = Date.parse(startedAt || "");
     var left;
     if (!isFinite(started)) return total;
@@ -162,6 +178,8 @@
 
   return {
     HOLD_FALLBACK_SECONDS: HOLD_FALLBACK_SECONDS,
+    STILL_HOLD_SECONDS: STILL_HOLD_SECONDS,
+    isStillAd: isStillAd,
     CHAIN_PAD_SECONDS: CHAIN_PAD_SECONDS,
     isFlyer: isFlyer,
     playlist: playlist,

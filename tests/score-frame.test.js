@@ -426,8 +426,8 @@ test("pro.html and mini.html cache-bust script and stylesheet URLs", () => {
     "../js/layout.js?v=20261126",
     "../js/psd-grounds.js?v=20261126",
     "../js/cricclubs-live.js?v=20261129",
-    "../js/auto-ads.js?v=20261129a",
-    "overlay.js?v=20261129a"
+    "../js/auto-ads.js?v=20261129b",
+    "overlay.js?v=20261129b"
   ]) {
     assert.ok(pro.includes(src), src);
   }
