@@ -301,7 +301,9 @@
           auto_ads_loaded: Object.prototype.hasOwnProperty.call(row, "auto_ads_enabled"),
           auto_ads_enabled: row.auto_ads_enabled === true,
           auto_ad_run_id: row.auto_ad_run_id || null,
-          auto_ad_index: row.auto_ad_index == null ? null : row.auto_ad_index
+          auto_ad_index: row.auto_ad_index == null ? null : row.auto_ad_index,
+          auto_ad_run_kind_loaded: Object.prototype.hasOwnProperty.call(row, "auto_ad_run_kind"),
+          auto_ad_run_kind: row.auto_ad_run_kind || null
         };
         byGround[ground.id] = ground;
         grounds.push(ground);
@@ -544,6 +546,9 @@
           row.auto_ad_run_id = ground.auto_ad_run_id || null;
           row.auto_ad_index = ground.auto_ad_index == null ? null : ground.auto_ad_index;
         }
+        if (ground.auto_ad_run_kind_loaded) {
+          row.auto_ad_run_kind = ground.auto_ad_run_kind || null;
+        }
       }
       return row;
     }
@@ -575,7 +580,9 @@
         auto_ads_loaded: Object.prototype.hasOwnProperty.call(row, "auto_ads_enabled"),
         auto_ads_enabled: row.auto_ads_enabled === true,
         auto_ad_run_id: row.auto_ad_run_id || null,
-        auto_ad_index: row.auto_ad_index == null ? null : row.auto_ad_index
+        auto_ad_index: row.auto_ad_index == null ? null : row.auto_ad_index,
+        auto_ad_run_kind_loaded: Object.prototype.hasOwnProperty.call(row, "auto_ad_run_kind"),
+        auto_ad_run_kind: row.auto_ad_run_kind || null
       };
     }
 

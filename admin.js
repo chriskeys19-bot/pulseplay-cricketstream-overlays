@@ -934,12 +934,55 @@
       next.auto_ad_run_id = null;
       next.auto_ad_index = null;
     }
+    if (ground && ground.auto_ad_run_kind_loaded) next.auto_ad_run_kind = null;
     return next;
+  }
+
+  function newRunId() {
+    var cryptoObj = window.crypto;
+    var bytes = [];
+    var i;
+    var s = "";
+    function hex(n) { return (n + 0x100).toString(16).slice(1); }
+    if (cryptoObj && cryptoObj.randomUUID) return cryptoObj.randomUUID();
+    if (cryptoObj && cryptoObj.getRandomValues) {
+      var buf = new Uint8Array(16);
+      cryptoObj.getRandomValues(buf);
+      for (i = 0; i < 16; i++) bytes.push(buf[i]);
+    } else {
+      for (i = 0; i < 16; i++) bytes.push(Math.floor(Math.random() * 256));
+    }
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    for (i = 0; i < 16; i++) s += hex(bytes[i]);
+    return s.slice(0, 8) + "-" + s.slice(8, 12) + "-" + s.slice(12, 16) + "-" + s.slice(16, 20) + "-" + s.slice(20);
+  }
+
+  function allAdIds(ground) {
+    var ids = (ground && ground.ad_ids) || [];
+    var out = [];
+    var i;
+    for (i = 0; i < ids.length; i++) if (findAd(currentDoc, ids[i])) out.push(ids[i]);
+    return out;
+  }
+
+  function playAllFields(ground) {
+    var list;
+    if (!ground || !ground.auto_ads_loaded || !ground.auto_ad_run_kind_loaded) return null;
+    list = allAdIds(ground);
+    if (!list.length) return null;
+    return {
+      mode: "ad",
+      active_ad: list[0],
+      auto_ad_run_id: newRunId(),
+      auto_ad_index: 0,
+      auto_ad_run_kind: "manual"
+    };
   }
 
   function tapControl(groundId, fields) {
     var now = Date.now();
-    var key = groundId + "|" + fields.mode + "|" + (fields.active_ad || "");
+    var key = groundId + "|" + fields.mode + "|" + (fields.active_ad || "") + "|" + (fields.auto_ad_run_id || "");
     if (lastControlTap.key === key && now - lastControlTap.at < TAP_GUARD_MS) {
       showBanner("That control was just sent. Wait a few seconds to start it again.");
       return;
@@ -963,7 +1006,8 @@
     var ground = findGround(currentDoc, currentId);
     var bar = document.getElementById("action-bar");
     var ids = controlAdIds(ground);
-    var sig = ground ? ground.id + "|" + ids.join(",") : "";
+    var running = !!(ground && ground.auto_ad_run_id);
+    var sig = ground ? ground.id + "|" + ids.join(",") + "|" + (running ? "run" : "") : "";
     var buttons;
     var i;
     var kind;
@@ -981,14 +1025,37 @@
       actionSig = sig;
       clear(bar);
       bar.appendChild(makeAction("logos", "Logos + Score", function () {
-        tapControl(ground.id, sceneFields(ground, { mode: "logos_score", active_ad: null }));
+        var live = findGround(currentDoc, ground.id) || ground;
+        tapControl(live.id, sceneFields(live, { mode: "logos_score", active_ad: null }));
       }));
+      if (ids.length) {
+        bar.appendChild(makeAction("play-all", "Play all ads", function () {
+          var live = findGround(currentDoc, ground.id) || ground;
+          var fields = playAllFields(live);
+          if (!live.auto_ads_loaded || !live.auto_ad_run_kind_loaded) {
+            showBanner("Play all ads needs the latest database change. It has not been applied yet.");
+            return;
+          }
+          if (!fields) {
+            showBanner(live.name + " has no ads to play.");
+            return;
+          }
+          tapControl(live.id, fields);
+        }));
+      }
+      if (running) {
+        bar.appendChild(makeAction("stop", "Stop ads", function () {
+          var live = findGround(currentDoc, ground.id) || ground;
+          tapControl(live.id, sceneFields(live, { mode: "logos_score", active_ad: null }));
+        }));
+      }
       for (i = 0; i < ids.length; i++) {
         (function (adId) {
           var ad = findAd(currentDoc, adId);
           if (!ad) return;
           bar.appendChild(makeAction(adId, ad.label, function () {
-            tapControl(ground.id, sceneFields(ground, { mode: "ad", active_ad: adId }));
+            var live = findGround(currentDoc, ground.id) || ground;
+            tapControl(live.id, sceneFields(live, { mode: "ad", active_ad: adId }));
           }));
         })(ids[i]);
       }
@@ -1002,7 +1069,10 @@
     buttons = bar.getElementsByTagName("button");
     for (i = 0; i < buttons.length; i++) {
       kind = buttons[i].getAttribute("data-action");
-      on = kind === "logos" ? ground.mode !== "ad" : ground.mode === "ad" && ground.active_ad === kind;
+      on = kind === "logos" ? ground.mode !== "ad"
+        : kind === "play-all" ? ground.auto_ad_run_kind === "manual" && !!ground.auto_ad_run_id
+        : kind === "stop" ? !!ground.auto_ad_run_id
+        : ground.mode === "ad" && ground.active_ad === kind;
       buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
     }
   }
@@ -3146,15 +3216,14 @@
     ground = findGround(currentDoc, currentId);
     if (!ground || ground.auto_ads_loaded !== true) return;
     fields = { auto_ads_enabled: this.checked };
-    if (!this.checked) {
+    if (!this.checked && ground.auto_ad_run_id && ground.auto_ad_run_kind !== "manual") {
       fields.auto_ad_run_id = null;
       fields.auto_ad_index = null;
-      if (ground.auto_ad_run_id) {
-        fields.mode = "logos_score";
-        fields.active_ad = null;
-        patch(currentId, fields);
-        return;
-      }
+      if (ground.auto_ad_run_kind_loaded) fields.auto_ad_run_kind = null;
+      fields.mode = "logos_score";
+      fields.active_ad = null;
+      patch(currentId, fields);
+      return;
     }
     patch(currentId, fields, { keepUpdatedAt: true });
   };
