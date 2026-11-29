@@ -54,15 +54,22 @@
     return playlist(doc, ground, !!(ground && ground.auto_ad_run_kind === "manual"));
   }
 
-  /* A lone image, or the last step of a run, has to return to logos. */
+  /* A lone image, or the last step of the last cycle, has to return to logos. */
   function isLastRunStep(doc, ground) {
     var list;
     var index;
+    var cycle;
+    var cycles;
     if (!ground || !ground.auto_ad_run_id) return true;
     list = runPlaylist(doc, ground);
     index = parseInt(ground.auto_ad_index, 10);
     if (!list.length || !isFinite(index)) return true;
-    return index >= list.length - 1;
+    if (index < list.length - 1) return false;
+    cycle = parseInt(ground.auto_ad_cycle, 10);
+    cycles = parseInt(ground.auto_ad_cycles, 10);
+    if (!isFinite(cycle)) cycle = 1;
+    if (!isFinite(cycles)) cycles = 1;
+    return cycle >= cycles;
   }
 
   function isStillAd(asset) {
@@ -183,7 +190,7 @@
   function scorePhase(view) {
     if (!view) return "unknown";
     if (view.phase === "break" || view.alert === "break") return "break";
-    if (view.phase === "done" || view.phase === "second") return "passed";
+    if (view.phase === "done") return "final";
     return "other";
   }
 

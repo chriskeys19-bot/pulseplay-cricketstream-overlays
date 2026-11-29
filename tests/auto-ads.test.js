@@ -96,7 +96,7 @@ test("the score on air is the active overlay, then the ground score url", () => 
   assert.equal(ads.matchKey(ads.currentScoreUrl({ score_url: STATIC, score_overlays: [] })), "3833:281");
 });
 
-test("the innings break is the only phase that starts ads", () => {
+test("the innings break and a finished match are the score phases that start ads", () => {
   const broke = live.assess({
     ended: false, secondStarted: false, overs: 20, wickets: 6, total: "80", maxOvers: 20, code: "SAC"
   });
@@ -114,8 +114,8 @@ test("the innings break is the only phase that starts ads", () => {
   });
   assert.equal(ads.scorePhase(broke), "break");
   assert.equal(ads.scorePhase(between), "break");
-  assert.equal(ads.scorePhase(second), "passed");
-  assert.equal(ads.scorePhase(done), "passed");
+  assert.equal(ads.scorePhase(second), "other");
+  assert.equal(ads.scorePhase(done), "final");
   assert.equal(ads.scorePhase(drinks), "other");
 });
 
@@ -146,6 +146,13 @@ test("any non-video ad holds for 5 seconds, and a video uses its length", () => 
   last.active_ad = "lunch";
   assert.equal(ads.isLastRunStep(library, last), false);
   assert.equal(ads.isLastRunStep(library, { mode: "ad", active_ad: "flyer" }), true);
+  last.auto_ad_index = 4;
+  last.active_ad = "flyer";
+  last.auto_ad_cycle = 1;
+  last.auto_ad_cycles = 2;
+  assert.equal(ads.isLastRunStep(library, last), false);
+  last.auto_ad_cycle = 2;
+  assert.equal(ads.isLastRunStep(library, last), true);
 });
 
 test("the migration keeps manual scene switches and the ad-save RPC, and leaves PMS1 off", () => {
@@ -202,4 +209,20 @@ test("the migration keeps manual scene switches and the ad-save RPC, and leaves 
   assert.match(clear, /pp-auto-ads-stills/);
   assert.doesNotMatch(clear, /create or replace function public\.pp_set_ground_ads/);
   assert.doesNotMatch(clear, /\bprofiles\b/);
+  const post = readFileSync(join(root, "supabase/migrations/20261129205738_pp_post_game_ads.sql"), "utf8");
+  assert.match(post, /when 'innings_break' then 2/);
+  assert.match(post, /when 'post_game' then 2/);
+  assert.match(post, /else 1/);
+  assert.match(post, /pp_auto_ad_post_game/);
+  assert.match(post, /auto_ad_cycle = coalesce\(g\.auto_ad_cycle, 1\) \+ 1/);
+  assert.match(post, /fire\.trigger = 'post_game'/);
+  assert.match(post, /status = 'ended'/);
+  assert.match(post, /return 'final'/);
+  assert.match(post, /return 'second'/);
+  assert.match(post, /return 'break'/);
+  assert.match(post, /isSecondInningsStarted/);
+  assert.match(post, /totalOvers/);
+  assert.doesNotMatch(post, /executeEnd|youtube/i);
+  assert.doesNotMatch(post, /create or replace function public\.pp_set_ground_ads/);
+  assert.doesNotMatch(post, /\bprofiles\b/);
 });

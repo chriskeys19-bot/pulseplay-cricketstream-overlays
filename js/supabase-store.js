@@ -303,7 +303,9 @@
           auto_ad_run_id: row.auto_ad_run_id || null,
           auto_ad_index: row.auto_ad_index == null ? null : row.auto_ad_index,
           auto_ad_run_kind_loaded: Object.prototype.hasOwnProperty.call(row, "auto_ad_run_kind"),
-          auto_ad_run_kind: row.auto_ad_run_kind || null
+          auto_ad_run_kind: row.auto_ad_run_kind || null,
+          auto_ad_cycle: Object.prototype.hasOwnProperty.call(row, "auto_ad_cycle") && row.auto_ad_cycle != null ? row.auto_ad_cycle : null,
+          auto_ad_cycles: Object.prototype.hasOwnProperty.call(row, "auto_ad_cycles") && row.auto_ad_cycles != null ? row.auto_ad_cycles : null
         };
         byGround[ground.id] = ground;
         grounds.push(ground);
@@ -582,7 +584,9 @@
         auto_ad_run_id: row.auto_ad_run_id || null,
         auto_ad_index: row.auto_ad_index == null ? null : row.auto_ad_index,
         auto_ad_run_kind_loaded: Object.prototype.hasOwnProperty.call(row, "auto_ad_run_kind"),
-        auto_ad_run_kind: row.auto_ad_run_kind || null
+        auto_ad_run_kind: row.auto_ad_run_kind || null,
+        auto_ad_cycle: Object.prototype.hasOwnProperty.call(row, "auto_ad_cycle") && row.auto_ad_cycle != null ? row.auto_ad_cycle : null,
+        auto_ad_cycles: Object.prototype.hasOwnProperty.call(row, "auto_ad_cycles") && row.auto_ad_cycles != null ? row.auto_ad_cycles : null
       };
     }
 
@@ -716,6 +720,13 @@
 
     function autoAdInnings(groundId, matchKey, callback) {
       autoAdCall("pp_auto_ad_innings", {
+        p_ground_id: groundId,
+        p_match_key: matchKey
+      }, callback || function () {});
+    }
+
+    function autoAdPostGame(groundId, matchKey, callback) {
+      autoAdCall("pp_auto_ad_post_game", {
         p_ground_id: groundId,
         p_match_key: matchKey
       }, callback || function () {});
@@ -1009,6 +1020,7 @@
       returnToLogos: returnToLogos,
       autoAdPreroll: autoAdPreroll,
       autoAdInnings: autoAdInnings,
+      autoAdPostGame: autoAdPostGame,
       autoAdAdvance: autoAdAdvance,
       reset: reset,
       subscribe: subscribe,

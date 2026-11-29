@@ -282,3 +282,51 @@ test("a CricClubs drinks graphic counts at the mark and clears on the next ball"
   assert.equal(earlyGraphic.alert, "");
   assert.equal(earlyGraphic.phase, "first");
 });
+
+test("a second innings in progress stays second, and a finished chase is final", () => {
+  const mid = live.fromRest({
+    data: {
+      values: {
+        isSecondInningsStarted: true,
+        isMatchEnded: 0,
+        overs: "3.2",
+        tWickets: "1",
+        tTotal: "22",
+        totalOvers: 20,
+        t2Code: "CHB"
+      }
+    }
+  });
+  assert.equal(mid.phase, "second");
+  assert.equal(live.assess({
+    ended: false, secondStarted: true, overs: "20", wickets: 4, total: "110", maxOvers: 20, code: "CHB"
+  }).phase, "done");
+  assert.equal(live.assess({
+    ended: false, secondStarted: true, overs: "16.4", wickets: 10, total: "98", maxOvers: 20, code: "CHB"
+  }).phase, "done");
+  assert.equal(live.assess({
+    ended: false, secondStarted: true, overs: "17.1", wickets: 3, total: "121", maxOvers: 20, target: 121, code: "CHB"
+  }).phase, "done");
+  assert.equal(live.assess({
+    ended: false, secondStarted: true, overs: "14.2", wickets: 6, total: "90", maxOvers: 20,
+    resultText: "CHB won by 4 wickets", code: "CHB"
+  }).phase, "done");
+  assert.equal(live.assess({
+    ended: false, secondStarted: false, overs: "20", wickets: 7, total: "140", maxOvers: 20, code: "SAC"
+  }).phase, "break");
+  const restFinal = live.fromRest({
+    data: {
+      values: {
+        isSecondInningsStarted: "true",
+        isMatchEnded: 0,
+        overs: "18.3",
+        tWickets: "6",
+        tTotal: "141",
+        totalOvers: 20,
+        target: "141",
+        result: "CHB won by 4 wickets"
+      }
+    }
+  });
+  assert.equal(restFinal.phase, "done");
+});

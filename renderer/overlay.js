@@ -40,7 +40,8 @@
   var imageChainSeen = "";
   var autoAdsTimer = null;
   var autoAdsStopped = false;
-  var breakSent = {};
+  var inningsSent = {};
+  var finalSent = {};
   var pollMs = window.PulsePlayStore.DEFAULT_POLL_MS;
   var pollTimer = null;
   var polling = false;
@@ -469,6 +470,12 @@
     if (body.updated_at) ground.updated_at = body.updated_at;
     ground.auto_ad_run_id = body.run_id || null;
     ground.auto_ad_index = body.index == null ? null : body.index;
+    if (Object.prototype.hasOwnProperty.call(body, "cycle")) {
+      ground.auto_ad_cycle = body.cycle == null ? null : body.cycle;
+    }
+    if (Object.prototype.hasOwnProperty.call(body, "cycles")) {
+      ground.auto_ad_cycles = body.cycles == null ? null : body.cycles;
+    }
     if (body.run_id) {
       if (body.run_kind) ground.auto_ad_run_kind = body.run_kind;
     } else {
@@ -1454,21 +1461,30 @@
     key = rules.matchKey(url);
     source = clubs.sourceFromUrl(url);
     token = ground.id + "|" + key;
-    if (!key || !source || breakSent[token]) return;
+    if (!key || !source || finalSent[token]) return;
     readAutoScore(source, autoScoreHint(ground), function (view) {
       var phase = rules.scorePhase(view);
-      if (phase === "passed") {
-        breakSent[token] = true;
+      if (phase === "final") {
+        if (!store.autoAdPostGame) return;
+        store.autoAdPostGame(ground.id, key, function (err, body) {
+          if (err) {
+            if (err.status === 404) autoAdsStopped = true;
+            return;
+          }
+          if (body && (body.started === true || body.reason === "already" || body.reason === "off" || body.reason === "unlinked" || body.reason === "empty")) {
+            finalSent[token] = true;
+          }
+        });
         return;
       }
-      if (phase !== "break") return;
+      if (phase !== "break" || inningsSent[token]) return;
       store.autoAdInnings(ground.id, key, function (err, body) {
         if (err) {
           if (err.status === 404) autoAdsStopped = true;
           return;
         }
         if (body && (body.started === true || body.reason === "already" || body.reason === "off" || body.reason === "unlinked")) {
-          breakSent[token] = true;
+          inningsSent[token] = true;
         }
       });
     });
