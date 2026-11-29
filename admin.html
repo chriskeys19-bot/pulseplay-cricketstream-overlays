@@ -159,6 +159,8 @@
       <p class="hint" id="poll-hint">The overlay listens for Supabase Realtime on grounds, so a Logos + Score or ad switch usually shows up right away. If that live update is missed, the YoloBox waits for the next poll, which can take as long as this interval.</p>
       <label class="check"><input type="checkbox" id="external-video"> External video ad stream (SRT)</label>
       <p class="hint">When this is on, a video ad leaves this page transparent so the SRT picture shows through, and the logos return after the ad's length plus 2.5 seconds.</p>
+      <label class="check"><input type="checkbox" id="auto-ads" checked> Automatic ads</label>
+      <p class="hint">On for every ground except PMS1. Five minutes before a scheduled start, and when the first innings ends, this ground plays its ads in order, skips the ad flyer, then returns to Logos + Score. Logos + Score and a single ad still win.</p>
       <div id="score-switch" class="score-switch">
         <p class="k">Score overlay</p>
         <p class="hint">Save each game's CricClubs overlay, in order. One tap shows that score. When the next game is queued, End AM &amp; Switch to PM ends the linked morning broadcast, puts the afternoon score and its division logo on the YoloBox, then starts the afternoon broadcast.</p>
@@ -296,6 +298,7 @@
         <p class="hint" id="field-resolved"></p>
         <label class="check"><input type="checkbox" id="field-external"> External video ad stream (SRT)</label>
         <label class="check"><input type="checkbox" id="field-ticker" checked> Show subscribe ticker</label>
+        <label class="check"><input type="checkbox" id="field-auto-ads" checked> Automatic ads</label>
         <p class="hint">When this is on, a video ad leaves this page transparent so the SRT picture shows through, and the logos return after the ad's length plus 2.5 seconds.</p>
 
         <div class="logo-fields">
@@ -420,7 +423,7 @@
   <script src="config/runtime.js"></script>
   <script src="js/pp-supabase.js"></script>
   <script src="js/storage.js"></script>
-  <script src="js/supabase-store.js?v=20261128"></script>
+  <script src="js/supabase-store.js?v=20261129"></script>
   <script src="js/score-frame.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/psd-grounds.js"></script>
@@ -441,6 +444,6 @@
   <script src="js/day-board-page.js"></script>
   <script src="js/command-monitor.js"></script>
   <script src="js/access.js"></script>
-  <script src="admin.js?v=20261128"></script>
+  <script src="admin.js?v=20261129"></script>
 </body>
 </html>

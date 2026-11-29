@@ -421,11 +421,13 @@ test("pro.html and mini.html cache-bust script and stylesheet URLs", () => {
     "pro.css?v=20261126",
     "../config/runtime.js?v=20261126",
     "../js/storage.js?v=20261126",
-    "../js/supabase-store.js?v=20261128",
+    "../js/supabase-store.js?v=20261129",
     "../js/score-frame.js?v=20261126",
     "../js/layout.js?v=20261126",
     "../js/psd-grounds.js?v=20261126",
-    "overlay.js?v=20261128"
+    "../js/cricclubs-live.js?v=20261129",
+    "../js/auto-ads.js?v=20261129",
+    "overlay.js?v=20261129"
   ]) {
     assert.ok(pro.includes(src), src);
   }

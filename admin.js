@@ -422,6 +422,7 @@
       setText(localLink, "Overlay pages stay transparent until a ground exists");
       localLink.removeAttribute("href");
       if (document.getElementById("external-video")) document.getElementById("external-video").disabled = true;
+      if (document.getElementById("auto-ads")) document.getElementById("auto-ads").disabled = true;
       if (document.getElementById("score-switch")) document.getElementById("score-switch").classList.add("is-off");
       if (document.getElementById("show-ticker")) document.getElementById("show-ticker").disabled = true;
       if (document.getElementById("btn-ticker-now")) document.getElementById("btn-ticker-now").disabled = true;
@@ -441,6 +442,10 @@
     if (document.getElementById("external-video") && document.activeElement !== document.getElementById("external-video")) {
       document.getElementById("external-video").checked = ground.external_video_audio === true;
       document.getElementById("external-video").disabled = false;
+    }
+    if (document.getElementById("auto-ads") && document.activeElement !== document.getElementById("auto-ads")) {
+      document.getElementById("auto-ads").disabled = ground.auto_ads_loaded !== true;
+      document.getElementById("auto-ads").checked = ground.auto_ads_loaded === true ? ground.auto_ads_enabled === true : ground.id !== "pms1";
     }
     renderScoreSwitch(ground);
     if (document.getElementById("show-ticker") && document.activeElement !== document.getElementById("show-ticker")) {
@@ -912,6 +917,26 @@
     return videos.concat(images);
   }
 
+  function autoAdsKnown(doc) {
+    var list = (doc && doc.grounds) || [];
+    var i;
+    for (i = 0; i < list.length; i++) if (list[i].auto_ads_loaded) return true;
+    return false;
+  }
+
+  function sceneFields(ground, fields) {
+    var next = {};
+    var key;
+    for (key in fields) {
+      if (fields.hasOwnProperty(key)) next[key] = fields[key];
+    }
+    if (ground && ground.auto_ads_loaded) {
+      next.auto_ad_run_id = null;
+      next.auto_ad_index = null;
+    }
+    return next;
+  }
+
   function tapControl(groundId, fields) {
     var now = Date.now();
     var key = groundId + "|" + fields.mode + "|" + (fields.active_ad || "");
@@ -956,14 +981,14 @@
       actionSig = sig;
       clear(bar);
       bar.appendChild(makeAction("logos", "Logos + Score", function () {
-        tapControl(ground.id, { mode: "logos_score", active_ad: null });
+        tapControl(ground.id, sceneFields(ground, { mode: "logos_score", active_ad: null }));
       }));
       for (i = 0; i < ids.length; i++) {
         (function (adId) {
           var ad = findAd(currentDoc, adId);
           if (!ad) return;
           bar.appendChild(makeAction(adId, ad.label, function () {
-            tapControl(ground.id, { mode: "ad", active_ad: adId });
+            tapControl(ground.id, sceneFields(ground, { mode: "ad", active_ad: adId }));
           }));
         })(ids[i]);
       }
@@ -1075,7 +1100,8 @@
       ads: (source.ad_ids || []).slice(),
       layout: source.layout || null,
       external: source.external_video_audio === true,
-      ticker: source.show_subscribe_ticker !== false
+      ticker: source.show_subscribe_ticker !== false,
+      autoAds: source.auto_ads_loaded === true ? source.auto_ads_enabled === true : source.id !== "pms1"
     });
     showBanner("Copy of " + source.name + " is ready. Logos, layout, and ads were copied. Set a short URL and a new score URL. Saved score overlays were not copied.");
   }
@@ -1587,6 +1613,7 @@
     for (i = 0; i < currentDoc.grounds.length; i++) {
       parts.push("layout:" + currentDoc.grounds[i].id + ":" + JSON.stringify(currentDoc.grounds[i].layout || null));
       parts.push("ext:" + currentDoc.grounds[i].id + ":" + (currentDoc.grounds[i].external_video_audio === true ? "1" : "0"));
+      parts.push("auto:" + currentDoc.grounds[i].id + ":" + (currentDoc.grounds[i].auto_ads_enabled === true ? "1" : "0"));
     }
     return parts.join("|");
   }
@@ -1895,7 +1922,8 @@
       ads: checkedAdIds(),
       layout: readLayoutForm(),
       external: document.getElementById("field-external").checked,
-      ticker: document.getElementById("field-ticker").checked
+      ticker: document.getElementById("field-ticker").checked,
+      autoAds: document.getElementById("field-auto-ads") ? document.getElementById("field-auto-ads").checked : true
     };
   }
 
@@ -1910,6 +1938,10 @@
     document.getElementById("field-score").value = draft.score;
     document.getElementById("field-external").checked = !!draft.external;
     document.getElementById("field-ticker").checked = draft.ticker !== false;
+    if (document.getElementById("field-auto-ads")) {
+      document.getElementById("field-auto-ads").checked = draft.autoAds !== false;
+      document.getElementById("field-auto-ads").disabled = !autoAdsKnown(currentDoc);
+    }
     refreshScoreWarn();
     if (selectHas(document.getElementById("pick-age"), draft.age)) document.getElementById("pick-age").value = draft.age;
     if (selectHas(document.getElementById("pick-tournament"), draft.tournament)) document.getElementById("pick-tournament").value = draft.tournament;
@@ -2010,6 +2042,10 @@
         document.getElementById("field-score").value = "";
         document.getElementById("field-external").checked = false;
         document.getElementById("field-ticker").checked = true;
+        if (document.getElementById("field-auto-ads")) {
+          document.getElementById("field-auto-ads").checked = true;
+          document.getElementById("field-auto-ads").disabled = !autoAdsKnown(currentDoc);
+        }
         setText(document.getElementById("field-resolved"), "Resolved URL is filled in when you save.");
         writeLayoutForm(null);
         refreshScoreWarn();
@@ -2030,6 +2066,10 @@
       document.getElementById("field-score").value = ground.score_url;
       document.getElementById("field-external").checked = ground.external_video_audio === true;
       document.getElementById("field-ticker").checked = ground.show_subscribe_ticker !== false;
+      if (document.getElementById("field-auto-ads")) {
+        document.getElementById("field-auto-ads").disabled = ground.auto_ads_loaded !== true && !autoAdsKnown(currentDoc);
+        document.getElementById("field-auto-ads").checked = ground.auto_ads_loaded === true ? ground.auto_ads_enabled === true : ground.id !== "pms1";
+      }
       setText(document.getElementById("field-resolved"), "Resolves to " + resolvedFor(ground.id));
       writeLayoutForm(ground.layout);
       refreshScoreWarn();
@@ -2654,6 +2694,8 @@
       layout: layout,
       external_video_audio: external,
       show_subscribe_ticker: document.getElementById("field-ticker") ? document.getElementById("field-ticker").checked : (existing ? existing.show_subscribe_ticker !== false : true),
+      auto_ads_loaded: !!((existing && existing.auto_ads_loaded) || autoAdsKnown(currentDoc)),
+      auto_ads_enabled: document.getElementById("field-auto-ads") ? document.getElementById("field-auto-ads").checked : (existing ? existing.auto_ads_enabled !== false : true),
       ad_ids: adIds,
       mode: existing ? (existing.mode || "logos_score") : "logos_score",
       active_ad: existing ? existing.active_ad : null,
@@ -3096,6 +3138,25 @@
   document.getElementById("external-video").onchange = function () {
     if (!currentId) return;
     patch(currentId, { external_video_audio: this.checked });
+  };
+  document.getElementById("auto-ads").onchange = function () {
+    var ground;
+    var fields;
+    if (!currentId) return;
+    ground = findGround(currentDoc, currentId);
+    if (!ground || ground.auto_ads_loaded !== true) return;
+    fields = { auto_ads_enabled: this.checked };
+    if (!this.checked) {
+      fields.auto_ad_run_id = null;
+      fields.auto_ad_index = null;
+      if (ground.auto_ad_run_id) {
+        fields.mode = "logos_score";
+        fields.active_ad = null;
+        patch(currentId, fields);
+        return;
+      }
+    }
+    patch(currentId, fields, { keepUpdatedAt: true });
   };
   document.getElementById("score-switch-save").onclick = addScoreOverlay;
   document.getElementById("show-ticker").onchange = function () {
