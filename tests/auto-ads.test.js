@@ -119,13 +119,19 @@ test("the innings break is the only phase that starts ads", () => {
   assert.equal(ads.scorePhase(drinks), "other");
 });
 
-test("an image without a duration holds for 15 seconds, and a video uses its length", () => {
-  assert.equal(ads.holdSeconds({ duration_seconds: 15 }), 15);
-  assert.equal(ads.holdSeconds({ media_type: "image" }), 15);
+test("any non-video ad holds for 5 seconds, and a video uses its length", () => {
   const started = Date.parse("2026-11-29T16:00:00.000Z");
-  assert.equal(ads.remainingMs({ duration_seconds: 15 }, new Date(started).toISOString(), started), 17500);
-  assert.equal(ads.remainingMs({ duration_seconds: 15 }, new Date(started).toISOString(), started + 17000), 500);
-  assert.equal(ads.remainingMs({ duration_seconds: 15 }, new Date(started).toISOString(), started + 18000), 0);
+  assert.equal(ads.STILL_HOLD_SECONDS, 5);
+  assert.equal(ads.isStillAd({ kind: "ad", media_type: "image", label: "Interval Flyer" }), true);
+  assert.equal(ads.isStillAd({ kind: "ad", label: "Thank you", mime: "image/png" }), true);
+  assert.equal(ads.isStillAd({ kind: "ad", label: "Sponsor", storage_path: "ads/thanks.webp" }), true);
+  assert.equal(ads.isStillAd({ kind: "ad", media_type: "video", mime: "video/mp4", storage_path: "ads/clip.mp4" }), false);
+  assert.equal(ads.isStillAd({ kind: "logo", media_type: "image" }), false);
+  assert.equal(ads.holdSeconds({ kind: "ad", media_type: "image" }), 5);
+  assert.equal(ads.holdSeconds({ kind: "ad", mime: "image/jpeg", label: "Thank you" }), 5);
+  assert.equal(ads.holdSeconds({ kind: "ad", media_type: "video", duration_seconds: 15 }), 15);
+  assert.equal(ads.remainingMs({ kind: "ad", media_type: "image" }, new Date(started).toISOString(), started), 5000);
+  assert.equal(ads.remainingMs({ kind: "ad", media_type: "video", duration_seconds: 15 }, new Date(started).toISOString(), started), 17500);
 });
 
 test("the migration keeps manual scene switches and the ad-save RPC, and leaves PMS1 off", () => {
@@ -164,4 +170,14 @@ test("the migration keeps manual scene switches and the ad-save RPC, and leaves 
   assert.doesNotMatch(playAll, /delete from public\.pp_ground_ads/);
   assert.doesNotMatch(playAll, /alter table public\.pp_ground_ads/);
   assert.doesNotMatch(playAll, /\bprofiles\b/);
+  const still = readFileSync(join(root, "supabase/migrations/20261129170821_pp_still_ad_five_seconds.sql"), "utf8");
+  assert.match(still, /pp_auto_ad_still_hold_seconds/);
+  assert.match(still, /select 5::numeric/);
+  assert.match(still, /pp_auto_ad_is_still/);
+  assert.match(still, /image\/%/);
+  assert.match(still, /interval '10 seconds'/);
+  assert.match(still, /grounds\.score_url/);
+  assert.match(still, /interval '4 seconds'/);
+  assert.doesNotMatch(still, /create or replace function public\.pp_set_ground_ads/);
+  assert.doesNotMatch(still, /\bprofiles\b/);
 });
