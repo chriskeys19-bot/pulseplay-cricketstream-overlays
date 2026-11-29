@@ -4,8 +4,10 @@
  * and never required for a switch to land.
  *
  * Reads use the publishable key (anon). Admin writes use the club admin's
- * access token. The one anon write is returnToLogos, which only sets a
- * finished video back to Logos + Score.
+ * access token. Anonymous renderers may call returnToLogos, and the
+ * automatic-ad RPCs. returnToLogos only sets a finished manual video back
+ * to Logos + Score. The automatic RPCs only start or advance that ground's
+ * own playlist.
  */
 (function (global) {
   var SESSION_KEY = "pulseplay.supabaseSession";
@@ -295,7 +297,11 @@
           ticker_trigger_at: row.ticker_trigger_at || null,
           updated_at: row.updated_at,
           ad_started_at: row.ad_started_at || null,
-          expires_at: row.expires_at || null
+          expires_at: row.expires_at || null,
+          auto_ads_loaded: Object.prototype.hasOwnProperty.call(row, "auto_ads_enabled"),
+          auto_ads_enabled: row.auto_ads_enabled === true,
+          auto_ad_run_id: row.auto_ad_run_id || null,
+          auto_ad_index: row.auto_ad_index == null ? null : row.auto_ad_index
         };
         byGround[ground.id] = ground;
         grounds.push(ground);
@@ -527,10 +533,17 @@
         show_subscribe_ticker: ground.show_subscribe_ticker !== false,
         ticker_trigger_at: ground.ticker_trigger_at || null
       };
+      if (ground.auto_ads_loaded) {
+        row.auto_ads_enabled = ground.auto_ads_enabled === true;
+      }
       if (live) {
         row.mode = ground.mode || "logos_score";
         row.active_ad_id = emptyToNull(ground.active_ad);
         row.updated_at = ground.updated_at;
+        if (ground.auto_ads_loaded) {
+          row.auto_ad_run_id = ground.auto_ad_run_id || null;
+          row.auto_ad_index = ground.auto_ad_index == null ? null : ground.auto_ad_index;
+        }
       }
       return row;
     }
@@ -558,7 +571,11 @@
         ticker_trigger_at: row.ticker_trigger_at || null,
         updated_at: row.updated_at,
         ad_started_at: row.ad_started_at || null,
-        expires_at: row.expires_at || null
+        expires_at: row.expires_at || null,
+        auto_ads_loaded: Object.prototype.hasOwnProperty.call(row, "auto_ads_enabled"),
+        auto_ads_enabled: row.auto_ads_enabled === true,
+        auto_ad_run_id: row.auto_ad_run_id || null,
+        auto_ad_index: row.auto_ad_index == null ? null : row.auto_ad_index
       };
     }
 
@@ -677,6 +694,32 @@
         if (err) { callback(err); return; }
         callback(null, changed === true);
       });
+    }
+
+    function autoAdCall(name, args, callback) {
+      rest("rpc/" + name, "POST", key, args, null, function (err, body) {
+        if (err) { callback(err); return; }
+        callback(null, body && typeof body === "object" ? body : {});
+      });
+    }
+
+    function autoAdPreroll(groundId, callback) {
+      autoAdCall("pp_auto_ad_preroll", { p_ground_id: groundId }, callback || function () {});
+    }
+
+    function autoAdInnings(groundId, matchKey, callback) {
+      autoAdCall("pp_auto_ad_innings", {
+        p_ground_id: groundId,
+        p_match_key: matchKey
+      }, callback || function () {});
+    }
+
+    function autoAdAdvance(groundId, adId, seenAt, callback) {
+      autoAdCall("pp_auto_ad_advance", {
+        p_ground_id: groundId,
+        p_ad_id: adId,
+        p_seen_at: seenAt
+      }, callback || function () {});
     }
 
     function upsert(table, rows, token, callback) {
@@ -957,6 +1000,9 @@
       saveGeneration: currentSaveGeneration,
       realtimeOpen: realtimeOpen,
       returnToLogos: returnToLogos,
+      autoAdPreroll: autoAdPreroll,
+      autoAdInnings: autoAdInnings,
+      autoAdAdvance: autoAdAdvance,
       reset: reset,
       subscribe: subscribe,
       mediaUrl: mediaUrl,

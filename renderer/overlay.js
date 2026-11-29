@@ -1,7 +1,8 @@
 /*
  * Dumb renderer for one ground. Reads config, toggles view classes, preloads
- * that ground's ads. When a video finishes, it always returns to View 1 and
- * asks the store to save that. Image ads stay until someone switches.
+ * that ground's ads. When a manual video finishes, it returns to View 1.
+ * An automatic run advances to the next ad, then returns to View 1.
+ * A manual image stays until someone switches.
  * Open with ?ground=<id>&device=pro
  * A device=mini query is rewritten to device=pro before this script runs.
  */
@@ -33,6 +34,11 @@
   var externalPlay = "";
   var returnHold = null;
   var returnTimer = null;
+  var advanceHold = null;
+  var imageChainTimer = null;
+  var autoAdsTimer = null;
+  var autoAdsStopped = false;
+  var breakSent = {};
   var pollMs = window.PulsePlayStore.DEFAULT_POLL_MS;
   var pollTimer = null;
   var polling = false;
@@ -441,6 +447,84 @@
     });
   }
 
+  function advanceBlocking(ground, adId) {
+    return !!(advanceHold && ground && ground.id === advanceHold.groundId && ground.active_ad === adId &&
+      String(ground.updated_at || "") === String(advanceHold.seenAt || ""));
+  }
+
+  function noteAdvance(ground) {
+    if (!advanceHold || !ground || ground.id !== advanceHold.groundId) return;
+    if (ground.mode === "ad" && ground.active_ad === advanceHold.adId &&
+      timeMs(ground.updated_at) === timeMs(advanceHold.seenAt)) return;
+    advanceHold = null;
+  }
+
+  function applyAdvance(body) {
+    var ground = findGround(currentDoc);
+    if (!ground || !body) return;
+    ground.mode = body.mode || "logos_score";
+    ground.active_ad = body.active_ad || null;
+    if (body.updated_at) ground.updated_at = body.updated_at;
+    ground.auto_ad_run_id = body.run_id || null;
+    ground.auto_ad_index = body.index == null ? null : body.index;
+    ground.ad_started_at = body.mode === "ad" ? body.updated_at : null;
+    appliedSig = "";
+    shownKey = "";
+    apply(currentDoc);
+  }
+
+  function sendAdvance() {
+    var hold = advanceHold;
+    if (!hold) return;
+    if (!store.autoAdAdvance) {
+      advanceHold = null;
+      returnHold = { groundId: hold.groundId, adId: hold.adId, seenAt: hold.seenAt };
+      persistReturn();
+      return;
+    }
+    store.autoAdAdvance(hold.groundId, hold.adId, hold.seenAt, function (err, body) {
+      if (advanceHold !== hold) return;
+      if (!err && body && body.ok === true) {
+        advanceHold = null;
+        applyAdvance(body);
+        return;
+      }
+      if (body && (body.reason === "moved" || body.reason === "manual")) {
+        advanceHold = null;
+        if (body.reason === "manual") {
+          returnHold = { groundId: hold.groundId, adId: hold.adId, seenAt: hold.seenAt };
+          persistReturn();
+        }
+        return;
+      }
+      hold.attempts += 1;
+      if (hold.attempts > 8) {
+        advanceHold = null;
+        returnHold = { groundId: hold.groundId, adId: hold.adId, seenAt: hold.seenAt };
+        persistReturn();
+        return;
+      }
+      window.setTimeout(sendAdvance, body && body.reason === "early" ? 1000 : 2000);
+    });
+  }
+
+  function persistAdvance(ground, adId, seenAt) {
+    if (!ground || !adId) return;
+    if (advanceHold && advanceHold.adId === adId && String(advanceHold.seenAt || "") === String(seenAt || "")) return;
+    advanceHold = { groundId: ground.id, adId: adId, seenAt: seenAt, attempts: 0 };
+    sendAdvance();
+  }
+
+  function finishPlay(ground, adId, seenAt) {
+    if (window.PulsePlayAutoAds && window.PulsePlayAutoAds.shouldChain(currentDoc, ground, adId)) {
+      persistAdvance(ground, adId, seenAt);
+      return;
+    }
+    returnHold = { groundId: ground.id, adId: adId, seenAt: seenAt };
+    apply(currentDoc);
+    persistReturn();
+  }
+
   var watchHold = null;
   var watchTimer = null;
 
@@ -505,14 +589,8 @@
       armWatchdog(currentDoc, live);
       return;
     }
-    returnHold = {
-      groundId: live.id,
-      adId: hold.adId,
-      seenAt: hold.seenAt
-    };
     clearWatchdog();
-    apply(currentDoc);
-    persistReturn();
+    finishPlay(live, hold.adId, hold.seenAt);
   }
 
   function onEnded(adId) {
@@ -530,13 +608,7 @@
     if (!ground || ground.mode !== "ad" || ground.active_ad !== adId) return;
     if (shownKey !== "ad:" + adId) return;
     if (isImageAd(ad)) return;
-    returnHold = {
-      groundId: ground.id,
-      adId: adId,
-      seenAt: ground.updated_at
-    };
-    apply(currentDoc);
-    persistReturn();
+    finishPlay(ground, adId, ground.updated_at);
   }
 
   function isImageAd(ad) {
@@ -703,20 +775,34 @@
       (ad && ad.duration_seconds != null ? String(ad.duration_seconds) : "");
   }
 
+  function externalWaitMs(ad, ground) {
+    var rules = window.PulsePlayAutoAds;
+    var seconds;
+    if (rules && rules.shouldChain(currentDoc, ground, ad && ad.id)) {
+      return rules.remainingMs(ad, ground.ad_started_at || ground.updated_at, Date.now());
+    }
+    seconds = Number(ad && ad.duration_seconds);
+    if (!isFinite(seconds) || seconds <= 0) return null;
+    return Math.round((seconds + 2.5) * 1000);
+  }
+
   function armExternalReturn(adId) {
     var ad = findAd(currentDoc, adId);
     var ground = findGround(currentDoc);
-    var seconds;
+    var waitMs;
     var seenAt;
     var token;
     var key;
+    var chained;
+    if (advanceBlocking(ground, adId)) return;
     clearExternalTimer();
     externalPlay = externalPlayKey(currentDoc, ground);
-    if (!ad || !isFinite(Number(ad.duration_seconds)) || Number(ad.duration_seconds) <= 0) {
+    chained = window.PulsePlayAutoAds && window.PulsePlayAutoAds.shouldChain(currentDoc, ground, adId);
+    waitMs = externalWaitMs(ad, ground);
+    if (waitMs == null) {
       if (window.console && console.log) console.log("Pulse Play external video has no duration");
       return;
     }
-    seconds = Number(ad.duration_seconds) + 2.5;
     seenAt = ground ? ground.updated_at : "";
     key = adId + "@" + String(seenAt || "");
     token = externalToken;
@@ -728,6 +814,10 @@
       if (!live || live.external_video_audio !== true) return;
       if (live.mode !== "ad" || live.active_ad !== adId) return;
       if (String(live.updated_at || "") !== String(seenAt || "")) return;
+      if (chained || (window.PulsePlayAutoAds && window.PulsePlayAutoAds.shouldChain(currentDoc, live, adId))) {
+        persistAdvance(live, adId, seenAt);
+        return;
+      }
       if (externalSent === key) return;
       externalSent = key;
       live.mode = "logos_score";
@@ -738,7 +828,7 @@
       document.body.classList.remove("mode-external");
       apply(currentDoc);
       finishExternalReturn(live.id, adId, seenAt, key);
-    }, Math.round(seconds * 1000));
+    }, waitMs);
   }
 
   function finishExternalReturn(groundId, adId, seenAt, key) {
@@ -786,6 +876,7 @@
 
   function showExternal(adId) {
     var already = document.body.classList.contains("mode-external") && shownKey === "ext:" + adId;
+    clearImageChain();
     if (!already) {
       document.body.classList.add("mode-external");
       document.body.classList.remove("mode-image");
@@ -796,9 +887,37 @@
     armExternalReturn(adId);
   }
 
+  function clearImageChain() {
+    if (imageChainTimer) {
+      window.clearTimeout(imageChainTimer);
+      imageChainTimer = null;
+    }
+  }
+
+  function armImageChain(adId) {
+    var rules = window.PulsePlayAutoAds;
+    var ground = findGround(currentDoc);
+    var ad = findAd(currentDoc, adId);
+    var seenAt;
+    var waitMs;
+    clearImageChain();
+    if (!rules || !ad || !rules.shouldChain(currentDoc, ground, adId)) return;
+    seenAt = ground.updated_at;
+    waitMs = rules.remainingMs(ad, ground.ad_started_at || ground.updated_at, Date.now());
+    imageChainTimer = window.setTimeout(function () {
+      var live = findGround(currentDoc);
+      imageChainTimer = null;
+      if (!live || live.mode !== "ad" || live.active_ad !== adId) return;
+      if (String(live.updated_at || "") !== String(seenAt || "")) return;
+      if (!window.PulsePlayAutoAds.shouldChain(currentDoc, live, adId)) return;
+      persistAdvance(live, adId, seenAt);
+    }, waitMs);
+  }
+
   function showLogos() {
     var key;
     clearExternalTimer();
+    clearImageChain();
     document.body.classList.remove("mode-external");
     document.body.classList.remove("mode-image");
     setMode("logos");
@@ -824,8 +943,10 @@
       node.classList.add("is-active");
       if (!node.getAttribute("src")) node.setAttribute("data-want-play", "1");
       else node.removeAttribute("data-want-play");
+      armImageChain(adId);
       return;
     }
+    clearImageChain();
     node = videos[adId];
     if (!node) return;
     clearExternalTimer();
@@ -1138,6 +1259,7 @@
     }
     hideStatus();
     noteReturn(ground);
+    noteAdvance(ground);
     syncTicker(doc, ground);
     placeTicker();
     sig = visualSig(doc, ground);
@@ -1220,6 +1342,109 @@
     apply(doc);
   }
 
+  function scoreEventReady(text) {
+    var at = text.indexOf("event:score-update");
+    var dataAt;
+    if (at < 0) at = text.indexOf("event: score-update");
+    if (at < 0) return false;
+    dataAt = text.indexOf("data:", at);
+    if (dataAt < 0) return false;
+    return text.indexOf("\n", dataAt + 5) !== -1;
+  }
+
+  function readUntilScore(response) {
+    var reader;
+    var decoder;
+    var buf = "";
+    if (!response.body || !response.body.getReader) return response.text();
+    reader = response.body.getReader();
+    decoder = new TextDecoder();
+    function pump() {
+      return reader.read().then(function (part) {
+        if (part.value) buf += decoder.decode(part.value, { stream: true });
+        if (part.done || scoreEventReady(buf) || buf.length >= 250000) return buf;
+        return pump();
+      }, function () {
+        return buf;
+      });
+    }
+    return pump();
+  }
+
+  function autoScoreHint(ground) {
+    var clubs = window.PulsePlayCricClubs;
+    var list = (ground && ground.score_overlays) || [];
+    var i;
+    var slot = null;
+    if (!clubs || !clubs.groundHint) return null;
+    for (i = 0; i < list.length; i++) {
+      if (list[i] && list[i].active === true) slot = list[i];
+    }
+    return clubs.groundHint(ground, slot);
+  }
+
+  function readAutoScore(source, hint, done) {
+    var clubs = window.PulsePlayCricClubs;
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
+    var url = source.kind === "sse" ? clubs.sseUrl(source.code) : clubs.restUrl(source.clubId, source.matchId);
+    var headers = source.kind === "sse" ? { Accept: "text/event-stream" } : clubs.restHeaders();
+    window.fetch(url, { headers: headers, signal: ctrl ? ctrl.signal : undefined }).then(function (response) {
+      if (!response.ok) throw new Error("score");
+      if (source.kind === "sse") return readUntilScore(response);
+      return response.json();
+    }).then(function (body) {
+      window.clearTimeout(timer);
+      try { if (ctrl) ctrl.abort(); } catch (error) {}
+      if (source.kind === "sse") done(clubs.fromSse(clubs.parseSseScore(body), hint));
+      else done(clubs.fromRest(body, hint));
+    }).catch(function () {
+      window.clearTimeout(timer);
+      done(null);
+    });
+  }
+
+  function tickAutoAds() {
+    var rules = window.PulsePlayAutoAds;
+    var clubs = window.PulsePlayCricClubs;
+    var ground;
+    var url;
+    var source;
+    var key;
+    var token;
+    if (autoAdsStopped || !rules || !store.autoAdPreroll || !currentDoc) return;
+    ground = findGround(currentDoc);
+    if (!ground || ground.auto_ads_loaded !== true || ground.auto_ads_enabled !== true) return;
+    if (ground.mode !== "ad" && !ground.auto_ad_run_id) {
+      store.autoAdPreroll(ground.id, function (err) {
+        if (err && err.status === 404) autoAdsStopped = true;
+      });
+    }
+    if (!clubs || !window.fetch || !store.autoAdInnings) return;
+    url = rules.currentScoreUrl(ground);
+    key = rules.matchKey(url);
+    source = clubs.sourceFromUrl(url);
+    token = ground.id + "|" + key;
+    if (!key || !source || breakSent[token]) return;
+    readAutoScore(source, autoScoreHint(ground), function (view) {
+      var phase = rules.scorePhase(view);
+      if (phase === "passed") {
+        breakSent[token] = true;
+        return;
+      }
+      if (phase !== "break") return;
+      store.autoAdInnings(ground.id, key, function (err, body) {
+        if (err) {
+          if (err.status === 404) autoAdsStopped = true;
+          return;
+        }
+        if (body && (body.started === true || body.reason === "already" || body.reason === "off" || body.reason === "unlinked")) {
+          breakSent[token] = true;
+        }
+      });
+    });
+  }
+
   function poll() {
     var startedGen;
     if (polling) return;
@@ -1256,4 +1481,6 @@
   });
   poll();
   schedule();
+  window.setTimeout(tickAutoAds, 5000);
+  autoAdsTimer = window.setInterval(tickAutoAds, 30000);
 })();

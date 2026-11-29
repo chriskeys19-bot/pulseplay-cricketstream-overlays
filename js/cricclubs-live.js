@@ -261,11 +261,35 @@
     return { clubId: clubId, matchId: matchId };
   }
 
+  /*
+   * viewScorecard.do and any other cricclubs.com URL that already carries
+   * clubId and matchId. The live score is still the REST overlay endpoint.
+   */
+  function scorecardMatch(url) {
+    var parsed;
+    var host;
+    var clubId;
+    var matchId;
+    try {
+      parsed = new URL(String(url || ""), "https://cricclubs.com");
+    } catch (error) {
+      return null;
+    }
+    host = String(parsed.hostname || "").toLowerCase();
+    if (host !== "cricclubs.com" && host.slice(-14) !== ".cricclubs.com") return null;
+    clubId = parsed.searchParams.get("clubId") || "";
+    matchId = parsed.searchParams.get("matchId") || "";
+    if (!/^\d{1,12}$/.test(clubId) || !/^\d{1,12}$/.test(matchId)) return null;
+    return { clubId: clubId, matchId: matchId };
+  }
+
   function sourceFromUrl(url) {
     var code = overlayCode(url);
     var match;
     if (code) return { kind: "sse", code: code };
     match = staticMatch(url);
+    if (match) return { kind: "rest", clubId: match.clubId, matchId: match.matchId };
+    match = scorecardMatch(url);
     if (match) return { kind: "rest", clubId: match.clubId, matchId: match.matchId };
     return null;
   }
@@ -441,6 +465,7 @@
   return {
     overlayCode: overlayCode,
     staticMatch: staticMatch,
+    scorecardMatch: scorecardMatch,
     sourceFromUrl: sourceFromUrl,
     sseUrl: sseUrl,
     restUrl: restUrl,
