@@ -1,9 +1,10 @@
 /*
  * Automatic ad rotation for one ground.
- * The playlist is that ground's pp_ground_ads, in position order, without
- * the ad flyer. An ad is the flyer when its label or description contains
- * the word "flyer", or "adflyer" once punctuation is removed. There is no
- * tag column. "Interval Flyer" matches. Sponsor file names do not.
+ * The automatic playlist is that ground's pp_ground_ads, in position order,
+ * without the ad flyer. A manual play-all includes every selected ad.
+ * An ad is the flyer when its label or description contains the word
+ * "flyer", or "adflyer" once punctuation is removed. There is no tag
+ * column. "Interval Flyer" matches. Sponsor file names do not.
  *
  * Pre-roll timing and the innings score check live in the database so a
  * closed laptop cannot miss them. This file is the renderer's copy of the
@@ -29,7 +30,7 @@
     return flat.indexOf("adflyer") !== -1;
   }
 
-  function playlist(doc, ground) {
+  function playlist(doc, ground, includeFlyer) {
     var ids = (ground && ground.ad_ids) || [];
     var assets = (doc && doc.assets) || [];
     var byId = {};
@@ -42,10 +43,14 @@
     for (i = 0; i < ids.length; i++) {
       asset = byId[ids[i]];
       if (!asset || asset.kind !== "ad") continue;
-      if (isFlyer(asset)) continue;
+      if (!includeFlyer && isFlyer(asset)) continue;
       out.push(asset.id);
     }
     return out;
+  }
+
+  function runPlaylist(doc, ground) {
+    return playlist(doc, ground, !!(ground && ground.auto_ad_run_kind === "manual"));
   }
 
   function holdSeconds(asset) {
@@ -59,11 +64,11 @@
     var index;
     var current;
     if (!ground || !ground.auto_ad_run_id) return false;
-    if (ground.auto_ads_enabled === false) return false;
+    if (ground.auto_ad_run_kind !== "manual" && ground.auto_ads_enabled === false) return false;
     if (ground.mode !== "ad") return false;
     current = adId || ground.active_ad;
     if (!current) return false;
-    list = playlist(doc, ground);
+    list = runPlaylist(doc, ground);
     index = parseInt(ground.auto_ad_index, 10);
     if (!isFinite(index) || index < 0) return false;
     return list[index] === current;
@@ -160,6 +165,7 @@
     CHAIN_PAD_SECONDS: CHAIN_PAD_SECONDS,
     isFlyer: isFlyer,
     playlist: playlist,
+    runPlaylist: runPlaylist,
     holdSeconds: holdSeconds,
     shouldChain: shouldChain,
     preRollDue: preRollDue,

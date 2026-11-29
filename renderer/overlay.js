@@ -467,6 +467,11 @@
     if (body.updated_at) ground.updated_at = body.updated_at;
     ground.auto_ad_run_id = body.run_id || null;
     ground.auto_ad_index = body.index == null ? null : body.index;
+    if (body.run_id) {
+      if (body.run_kind) ground.auto_ad_run_kind = body.run_kind;
+    } else {
+      ground.auto_ad_run_kind = null;
+    }
     ground.ad_started_at = body.mode === "ad" ? body.updated_at : null;
     appliedSig = "";
     shownKey = "";

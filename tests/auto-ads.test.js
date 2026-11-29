@@ -37,6 +37,7 @@ test("the rotation keeps ground order and skips the flyer", () => {
     ad_ids: ["sponsor", "bank", "lunch", "grizzlies", "flyer", "logo"]
   };
   assert.deepEqual(ads.playlist(doc(), ground), ["sponsor", "bank", "lunch", "grizzlies"]);
+  assert.deepEqual(ads.playlist(doc(), ground, true), ["sponsor", "bank", "lunch", "grizzlies", "flyer"]);
 });
 
 test("a chain advances only the ad the run is currently showing", () => {
@@ -56,6 +57,11 @@ test("a chain advances only the ad the run is currently showing", () => {
   ground.auto_ad_run_id = "run-1";
   ground.auto_ads_enabled = false;
   assert.equal(ads.shouldChain(library, ground, "bank"), false);
+  ground.auto_ad_run_kind = "manual";
+  ground.auto_ad_index = 2;
+  ground.active_ad = "flyer";
+  assert.equal(ads.shouldChain(library, ground, "flyer"), true);
+  assert.deepEqual(ads.runPlaylist(library, ground), ["sponsor", "bank", "flyer"]);
 });
 
 test("pre-roll is due from five minutes before the start until two and a half minutes before", () => {
@@ -141,5 +147,21 @@ test("the migration keeps manual scene switches and the ad-save RPC, and leaves 
   assert.match(admin, /function sceneFields\(ground, fields\)/);
   assert.match(admin, /next\.auto_ad_run_id = null/);
   assert.match(admin, /store\.writeGround\(ground, \{ live: true \}/);
+  assert.match(admin, /Play all ads/);
+  assert.match(admin, /Stop ads/);
+  assert.match(admin, /auto_ad_run_kind: "manual"/);
   assert.doesNotMatch(admin, /pp_ground_ads\?ground_id=in/);
+  const playAll = readFileSync(join(root, "supabase/migrations/20261129163806_pp_play_all_ads.sql"), "utf8");
+  assert.match(playAll, /auto_ad_run_kind text/);
+  assert.match(playAll, /'auto', 'manual'/);
+  assert.match(playAll, /p_include_flyer/);
+  assert.match(playAll, /auto_ad_run_kind = 'auto'/);
+  assert.match(playAll, /coalesce\(g\.auto_ad_run_kind, ''\) = 'manual'/);
+  assert.match(playAll, /pp_grounds_stop_ad_run/);
+  assert.match(playAll, /g\.auto_ad_run_id is not null/);
+  assert.doesNotMatch(playAll, /create or replace function public\.pp_set_ground_ads/);
+  assert.doesNotMatch(playAll, /insert into public\.pp_ground_ads/);
+  assert.doesNotMatch(playAll, /delete from public\.pp_ground_ads/);
+  assert.doesNotMatch(playAll, /alter table public\.pp_ground_ads/);
+  assert.doesNotMatch(playAll, /\bprofiles\b/);
 });
