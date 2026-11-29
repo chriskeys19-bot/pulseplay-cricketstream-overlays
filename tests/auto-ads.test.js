@@ -132,6 +132,20 @@ test("any non-video ad holds for 5 seconds, and a video uses its length", () => 
   assert.equal(ads.holdSeconds({ kind: "ad", media_type: "video", duration_seconds: 15 }), 15);
   assert.equal(ads.remainingMs({ kind: "ad", media_type: "image" }, new Date(started).toISOString(), started), 5000);
   assert.equal(ads.remainingMs({ kind: "ad", media_type: "video", duration_seconds: 15 }, new Date(started).toISOString(), started), 17500);
+  const library = doc();
+  const last = {
+    mode: "ad",
+    active_ad: "flyer",
+    auto_ad_run_id: "run-1",
+    auto_ad_run_kind: "manual",
+    auto_ad_index: 4,
+    ad_ids: ["sponsor", "bank", "lunch", "grizzlies", "flyer"]
+  };
+  assert.equal(ads.isLastRunStep(library, last), true);
+  last.auto_ad_index = 2;
+  last.active_ad = "lunch";
+  assert.equal(ads.isLastRunStep(library, last), false);
+  assert.equal(ads.isLastRunStep(library, { mode: "ad", active_ad: "flyer" }), true);
 });
 
 test("the migration keeps manual scene switches and the ad-save RPC, and leaves PMS1 off", () => {
@@ -180,4 +194,12 @@ test("the migration keeps manual scene switches and the ad-save RPC, and leaves 
   assert.match(still, /interval '4 seconds'/);
   assert.doesNotMatch(still, /create or replace function public\.pp_set_ground_ads/);
   assert.doesNotMatch(still, /\bprofiles\b/);
+  const clear = readFileSync(join(root, "supabase/migrations/20261129203340_pp_clear_held_stills.sql"), "utf8");
+  assert.match(clear, /pp_auto_ad_clear_held_stills/);
+  assert.match(clear, /interval '8 seconds'/);
+  assert.match(clear, /mode = 'logos_score'/);
+  assert.match(clear, /'5 seconds'/);
+  assert.match(clear, /pp-auto-ads-stills/);
+  assert.doesNotMatch(clear, /create or replace function public\.pp_set_ground_ads/);
+  assert.doesNotMatch(clear, /\bprofiles\b/);
 });
