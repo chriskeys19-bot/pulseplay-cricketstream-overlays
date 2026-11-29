@@ -311,6 +311,32 @@
     };
   }
 
+  function numberOrZero(value) {
+    var n = Number(String(value == null ? "" : value).replace(/^\s+|\s+$/g, ""));
+    return isFinite(n) ? n : 0;
+  }
+
+  function joinedResult(parts) {
+    var out = [];
+    var i;
+    var text;
+    for (i = 0; i < parts.length; i++) {
+      text = parts[i] == null ? "" : String(parts[i]).replace(/^\s+|\s+$/g, "");
+      if (text) out.push(text);
+    }
+    return out.join(" ");
+  }
+
+  function resultSaysFinal(text) {
+    return /\bwon by\b|\bwon\b|\btied?\b|\bdrawn?\b|no result|abandoned/i.test(String(text || ""));
+  }
+
+  function chaseReached(state, total) {
+    var target = numberOrZero(state && state.target);
+    var runs = Number(String(total == null ? "" : total).replace(/[^0-9.]/g, ""));
+    return target > 0 && isFinite(runs) && runs >= target;
+  }
+
   function assess(state, hint) {
     var ended;
     var second;
@@ -352,6 +378,14 @@
     }
     if (!second && scheduled > 0 && (overs >= scheduled || wickets >= 10 || truthy(state.inningsEnded))) {
       return { phase: "break", alert: "break", score: score, detail: "1st innings complete" };
+    }
+    if (second && started && (
+      wickets >= 10 ||
+      (scheduled > 0 && overs >= scheduled) ||
+      chaseReached(state, total) ||
+      resultSaysFinal(state.resultText)
+    )) {
+      return { phase: "done", alert: "", score: score, detail: "Final" };
     }
     if (started && drinksNow(overs, mark, statusDrinks)) {
       return { phase: "drinks", alert: "drinks", score: score, detail: "Drinks break" };
@@ -406,6 +440,11 @@
       code: side.code || stage.tCode || "",
       name: side.name || stage.tName || "",
       inningsEnded: payload.inningsEnd,
+      target: global.target != null ? global.target : (global.revisedTarget != null ? global.revisedTarget : bar.target),
+      resultText: joinedResult([
+        global.result, global.matchResult, global.resultText, global.matchStatus, global.status,
+        payload.result, payload.matchStatus
+      ]),
       drinks: indicatesDrinks(payload),
       viewId: payload.viewId != null ? payload.viewId : payload.view
     }, hint);
@@ -433,6 +472,11 @@
       code: second ? (values.t2Code || values.t2Name || "") : (values.t1Code || values.t1Name || ""),
       name: second ? (values.t2Name || "") : (values.t1Name || ""),
       inningsEnded: false,
+      target: values.target != null ? values.target : (values.revisedTarget != null ? values.revisedTarget : data.target),
+      resultText: joinedResult([
+        values.result, values.matchResult, values.resultText, values.matchStatus, values.status, values.wonBy,
+        data.result, data.matchStatus
+      ]),
       drinks: indicatesDrinks(body)
     }, hint);
   }
