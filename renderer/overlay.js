@@ -36,6 +36,8 @@
   var returnTimer = null;
   var advanceHold = null;
   var imageChainTimer = null;
+  var imageChainFor = "";
+  var imageChainSeen = "";
   var autoAdsTimer = null;
   var autoAdsStopped = false;
   var breakSent = {};
@@ -900,6 +902,8 @@
       window.clearTimeout(imageChainTimer);
       imageChainTimer = null;
     }
+    imageChainFor = "";
+    imageChainSeen = "";
   }
 
   function armImageChain(adId) {
@@ -908,19 +912,31 @@
     var ad = findAd(currentDoc, adId);
     var seenAt;
     var waitMs;
-    clearImageChain();
+    var lastStep;
     if (!rules || !ad || !rules.isStillAd(ad) || !ground) return;
     if (ground.mode !== "ad" || ground.active_ad !== adId) return;
     if (advanceBlocking(ground, adId)) return;
-    seenAt = ground.updated_at;
+    if (returnHold && returnHold.adId === adId && returnHold.groundId === ground.id) return;
+    seenAt = String(timeMs(ground.ad_started_at || ground.updated_at) || "");
+    if (imageChainTimer && imageChainFor === adId && imageChainSeen === seenAt) return;
+    clearImageChain();
+    imageChainFor = adId;
+    imageChainSeen = seenAt;
     waitMs = rules.remainingMs(ad, ground.ad_started_at || ground.updated_at, Date.now());
+    lastStep = rules.isLastRunStep(currentDoc, ground);
     imageChainTimer = window.setTimeout(function () {
       var live = findGround(currentDoc);
       imageChainTimer = null;
+      imageChainFor = "";
+      imageChainSeen = "";
       if (!live || live.mode !== "ad" || live.active_ad !== adId) return;
-      if (String(live.updated_at || "") !== String(seenAt || "")) return;
-      if (window.PulsePlayAutoAds.shouldChain(currentDoc, live, adId)) persistAdvance(live, adId, seenAt);
-      else finishPlay(live, adId, seenAt);
+      /* The last still, and a single image tap, call return-to-logos.
+         A still in the middle of a run advances. A newer ad or mode wins above. */
+      if (!lastStep && window.PulsePlayAutoAds.shouldChain(currentDoc, live, adId)) {
+        persistAdvance(live, adId, live.updated_at || seenAt);
+        return;
+      }
+      finishPlay(live, adId, live.updated_at || seenAt);
     }, waitMs);
   }
 

@@ -54,6 +54,17 @@
     return playlist(doc, ground, !!(ground && ground.auto_ad_run_kind === "manual"));
   }
 
+  /* A lone image, or the last step of a run, has to return to logos. */
+  function isLastRunStep(doc, ground) {
+    var list;
+    var index;
+    if (!ground || !ground.auto_ad_run_id) return true;
+    list = runPlaylist(doc, ground);
+    index = parseInt(ground.auto_ad_index, 10);
+    if (!list.length || !isFinite(index)) return true;
+    return index >= list.length - 1;
+  }
+
   function isStillAd(asset) {
     var mime;
     var path;
@@ -184,6 +195,7 @@
     isFlyer: isFlyer,
     playlist: playlist,
     runPlaylist: runPlaylist,
+    isLastRunStep: isLastRunStep,
     holdSeconds: holdSeconds,
     shouldChain: shouldChain,
     preRollDue: preRollDue,
