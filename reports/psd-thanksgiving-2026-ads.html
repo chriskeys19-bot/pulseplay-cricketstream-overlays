@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSD Thanksgiving 2026 ad plays</title>
+<meta name="description" content="Video ad plays for every PSD Thanksgiving 2026 stream, November 26 to 29. Recovered from the Pulse Play feed log.">
+<style>
+:root {
+  --bg: #f6f3ec;
+  --card: #fffdf8;
+  --ink: #162033;
+  --muted: #5b6575;
+  --line: #e4ddd0;
+  --navy: #143152;
+  --navy-2: #1c4368;
+  --accent: #1f7a4d;
+  --accent-2: #c8892a;
+  --zero: #b4b1a8;
+  --shadow: 0 1px 2px rgba(22,32,51,.06), 0 8px 24px rgba(22,32,51,.06);
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+a { color: #155d9e; }
+a:hover { color: #0d3d68; }
+header {
+  background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 70%);
+  color: #f7f3ea;
+  padding: 2.2rem 1.25rem 2rem;
+}
+.wrap { max-width: 1120px; margin: 0 auto; }
+.kicker {
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-size: .72rem;
+  font-weight: 650;
+  color: #e3c37a;
+  margin: 0 0 .5rem;
+}
+h1 {
+  margin: 0 0 .5rem;
+  font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+  line-height: 1.15;
+  font-weight: 700;
+}
+.lede {
+  margin: 0;
+  max-width: 44rem;
+  color: #d7deea;
+  font-size: 1.02rem;
+}
+.header-actions {
+  margin-top: 1.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  background: #e3c37a;
+  color: #1a1406;
+  text-decoration: none;
+  font-weight: 650;
+  font-size: .92rem;
+  padding: .55rem .9rem;
+  border-radius: 999px;
+}
+.btn:hover { background: #f0d38d; color: #1a1406; }
+.btn.ghost {
+  background: transparent;
+  color: #f7f3ea;
+  border: 1px solid rgba(247,243,234,.35);
+}
+.btn.ghost:hover { background: rgba(255,255,255,.08); color: #fff; }
+nav.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .9rem;
+  padding: 0.9rem 1.25rem;
+  background: #efe8da;
+  border-bottom: 1px solid var(--line);
+  font-size: .92rem;
+}
+nav.toc a { color: var(--navy); text-decoration: none; font-weight: 600; }
+nav.toc a:hover { text-decoration: underline; }
+main { padding: 1.4rem 1.25rem 3.5rem; }
+section { margin: 0 0 2.2rem; }
+h2 {
+  margin: 0 0 .65rem;
+  font-size: 1.35rem;
+  color: var(--navy);
+}
+.caption, .intro { color: var(--muted); margin: 0 0 1rem; }
+.callout {
+  background: #eaf4ee;
+  border: 1px solid #c9e0d1;
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: .9rem 1rem;
+  margin: 0 0 1rem;
+}
+.callout strong { color: #145c38; }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: .75rem;
+}
+@media (min-width: 800px) {
+  .metrics { grid-template-columns: repeat(4, 1fr); }
+}
+.metric {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem 1.05rem 1.05rem;
+}
+.metric .val {
+  font-size: 1.85rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--navy);
+  line-height: 1.1;
+}
+.metric .lab { font-weight: 650; margin-top: .25rem; }
+.metric .det { color: var(--muted); font-size: .85rem; margin-top: .15rem; }
+.split {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 800px) {
+  .split { grid-template-columns: 1fr 1fr; }
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem 1.1rem 1.15rem;
+}
+.card h3 { margin: 0 0 .85rem; font-size: 1rem; color: var(--navy); }
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11.5rem) 1fr 2.6rem;
+  gap: .5rem;
+  align-items: center;
+  margin: .38rem 0;
+}
+.bar-label { font-size: .88rem; }
+.bar-track {
+  height: 10px;
+  background: #efe8da;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #3a9a66);
+  border-radius: 99px;
+}
+.bar-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; font-size: .9rem; }
+.feed {
+  display: flex;
+  height: 14px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #efe8da;
+  margin: .6rem 0 .5rem;
+}
+.feed .on { width: 91%; background: var(--accent); }
+.feed .off { width: 9%; background: var(--accent-2); }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.swatch {
+  display: inline-block;
+  width: .7rem;
+  height: .7rem;
+  border-radius: 2px;
+  margin-right: .35rem;
+  vertical-align: middle;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: 0 0 .85rem;
+}
+.filters button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  padding: .4rem .75rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.filters button[aria-pressed="true"] {
+  background: var(--navy);
+  color: #f7f3ea;
+  border-color: var(--navy);
+}
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 720px;
+  font-size: .9rem;
+}
+th, td {
+  padding: .5rem .6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+thead th {
+  background: #efe8da;
+  font-size: .75rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #3d4553;
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+}
+td.num, th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+td.total { font-weight: 700; }
+td.zero { color: var(--zero); }
+td.nowrap { white-space: nowrap; }
+td.note { color: var(--muted); font-size: .82rem; min-width: 12rem; }
+.div {
+  display: inline-block;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--navy);
+  background: #efe8da;
+  border-radius: 4px;
+  padding: 0 .3rem;
+  margin-right: .2rem;
+}
+tr.sum td { font-weight: 700; background: #f3eee4; border-bottom: 0; }
+tbody tr:hover { background: #faf6ee; }
+.source-list {
+  margin: 0;
+  padding: 0 0 0 1.15rem;
+}
+.source-list li { margin: 0 0 .65rem; }
+.est {
+  background: var(--card);
+  border: 1px dashed #d2b56a;
+  border-radius: var(--radius);
+  padding: .9rem 1rem;
+  margin: 1rem 0;
+}
+.est h3 { margin: 0 0 .35rem; font-size: 1rem; }
+footer {
+  padding: 1.2rem 1.25rem 2.4rem;
+  color: var(--muted);
+  font-size: .85rem;
+  border-top: 1px solid var(--line);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="kicker">Pulse Play · PSD Thanksgiving 2026</p>
+    <h1>Ad plays by stream</h1>
+    <p class="lede">Video ad plays recovered from the Pulse Play feed log for every PSD stream on November 26 to 29, 2026. Image ads are not in this log. Times are America/Los_Angeles (PT).</p>
+    <div class="header-actions">
+      <a class="btn" href="psd-thanksgiving-2026-ads.csv" download>Download CSV</a>
+      <a class="btn ghost" href="#source">Source and limits</a>
+    </div>
+  </div>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#how">How to read this</a>
+  <a href="#glance">Week at a glance</a>
+  <a href="#ad-day">By ad and day</a>
+  <a href="#stream">By stream</a>
+  <a href="#ground">By ground</a>
+  <a href="#source">Source and limits</a>
+</nav>
+<main class="wrap">
+  <section id="how">
+    <h2>How to read this</h2>
+    <div class="callout">
+      <strong>Days 1 to 3 are recovered, for video ads only.</strong>
+      The Pulse Play feed log still holds November 26 to 29 and records each time a video ad was selected, with the ground, ad, and timestamp. Image ads (Interval Flyer, Thank you, Volunteer detail) are not written there. These video counts are observed starts, not estimates.
+    </div>
+    <p class="intro">A play is counted when the ad went out on the Pulse Play feed to a connected box, or when it was selected and no box was pulling that ground (the overlay still switched to that ad). Sunday includes automatic and any extra manual video plays.</p>
+  </section>
+
+  <section id="glance">
+    <h2>The week at a glance</h2>
+    <p class="caption">392 video ad plays fall inside the 49 PSD stream windows: 94 on Thursday, 105 on Friday, 60 on Saturday, and 133 on Sunday. Another 41 video plays on Wednesday evening, November 25, were outside those windows and are not in the stream table.</p>
+    <div class="metrics">
+      <div class="metric">
+        <div class="val">392</div>
+        <div class="lab">Video plays, Nov 26–29</div>
+        <div class="det">Inside stream windows; 41 more on Nov 25</div>
+      </div>
+      <div class="metric">
+        <div class="val">358</div>
+        <div class="lab">On the Pulse Play feed</div>
+        <div class="det">34 more selected with no box pulling the feed</div>
+      </div>
+      <div class="metric">
+        <div class="val">45 of 49</div>
+        <div class="lab">Streams with a video play</div>
+        <div class="det">Four streams have none in the log</div>
+      </div>
+      <div class="metric">
+        <div class="val">132</div>
+        <div class="lab">DSR plays, the most-run ad</div>
+        <div class="det">Then Fremont Bank 111, Lunch 78, Grizzlies 71</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ad-day">
+    <h2>By ad and day</h2>
+    <p class="caption">Observed video ad starts in stream windows. Image ads are not in this source.</p>
+    <div class="split">
+      <div class="card">
+        <h3>By ad</h3>
+        <div class="bar-row"><div class="bar-label">DSR tournament sponsor</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:100%"></div></div><div class="bar-val">132</div></div>
+<div class="bar-row"><div class="bar-label">U13 Fremont Bank</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:84%"></div></div><div class="bar-val">111</div></div>
+<div class="bar-row"><div class="bar-label">Lunch Time</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:59%"></div></div><div class="bar-val">78</div></div>
+<div class="bar-row"><div class="bar-label">U11 Grizzlies</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:54%"></div></div><div class="bar-val">71</div></div>
+      </div>
+      <div class="card">
+        <h3>By day</h3>
+        <div class="bar-row"><div class="bar-label">Thu Nov 26</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:71%"></div></div><div class="bar-val">94</div></div>
+<div class="bar-row"><div class="bar-label">Fri Nov 27</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:79%"></div></div><div class="bar-val">105</div></div>
+<div class="bar-row"><div class="bar-label">Sat Nov 28</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:45%"></div></div><div class="bar-val">60</div></div>
+<div class="bar-row"><div class="bar-label">Sun Nov 29</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:100%"></div></div><div class="bar-val">133</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1rem">
+      <h3>How the play reached the feed</h3>
+      <div class="feed" role="img" aria-label="358 plays on the Pulse Play feed, 34 selected with no box pulling the feed"><div class="on"></div><div class="off"></div></div>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--accent)"></span>On the Pulse Play feed · 358</span>
+        <span><span class="swatch" style="background:var(--accent-2)"></span>Selected, no puller · 34</span>
+      </div>
+    </div>
+    <div class="table-wrap" style="margin-top:1rem">
+      <table>
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th class="num">Streams</th>
+            <th class="num">With plays</th>
+            <th class="num">DSR</th>
+            <th class="num">Fremont</th>
+            <th class="num">Lunch</th>
+            <th class="num">Grizzlies</th>
+            <th class="num">Total</th>
+            <th class="num">On feed</th>
+            <th class="num">No puller</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Thu Nov 26</td><td class="num">13</td><td class="num">13</td><td class="num">40</td><td class="num">27</td><td class="num">12</td><td class="num">15</td><td class="num total">94</td><td class="num">84</td><td class="num">10</td></tr><tr><td>Fri Nov 27</td><td class="num">13</td><td class="num">12</td><td class="num">35</td><td class="num">34</td><td class="num">23</td><td class="num">13</td><td class="num total">105</td><td class="num">105</td><td class="num zero">0</td></tr><tr><td>Sat Nov 28</td><td class="num">13</td><td class="num">12</td><td class="num">19</td><td class="num">15</td><td class="num">13</td><td class="num">13</td><td class="num total">60</td><td class="num">60</td><td class="num zero">0</td></tr><tr><td>Sun Nov 29</td><td class="num">10</td><td class="num">8</td><td class="num">38</td><td class="num">35</td><td class="num">30</td><td class="num">30</td><td class="num total">133</td><td class="num">109</td><td class="num">24</td></tr><tr class='sum'><td>All days</td><td class="num">49</td><td class="num">45</td><td class="num">132</td><td class="num">111</td><td class="num">78</td><td class="num">71</td><td class="num total">392</td><td class="num">358</td><td class="num">34</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="stream">
+    <h2>By stream</h2>
+    <p class="caption" id="stream-caption">All 49 PSD streams, 392 video plays. Per-ad counts are for all starts. “On feed” went out to a connected box; “No puller” means the ad was selected when no box was pulling that ground.</p>
+    <div class="filters" role="group" aria-label="Filter by day">
+      <button type="button" data-filter="all" aria-pressed="true">All days</button>
+      <button type="button" data-filter="2026-11-26" aria-pressed="false">Thu 26</button>
+      <button type="button" data-filter="2026-11-27" aria-pressed="false">Fri 27</button>
+      <button type="button" data-filter="2026-11-28" aria-pressed="false">Sat 28</button>
+      <button type="button" data-filter="2026-11-29" aria-pressed="false">Sun 29</button>
+    </div>
+    <div class="table-wrap">
+      <table id="stream-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Start</th>
+            <th>Ground</th>
+            <th>Teams</th>
+            <th>YouTube</th>
+            <th class="num">DSR</th>
+            <th class="num">Fremont</th>
+            <th class="num">Lunch</th>
+            <th class="num">Grizzlies</th>
+            <th class="num">Total</th>
+            <th class="num">On feed</th>
+            <th class="num">No puller</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">8:30 AM</td><td>4Leaf East</td><td><span class="div">U13</span> SRCA Warriors vs CCA Stars</td><td class="link"><a href="https://www.youtube.com/watch?v=Ecx3R5DacFs" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">4</td><td class="num">7</td><td class="num">2</td><td class="num zero">0</td><td class="num total">13</td><td class="num">13</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">8:30 AM</td><td>CTS West</td><td><span class="div">U13</span> Strikers Tensors vs BCA Mavericks</td><td class="link"><a href="https://www.youtube.com/watch?v=gaT6eixbK2o" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">4</td><td class="num">1</td><td class="num zero">0</td><td class="num zero">0</td><td class="num total">5</td><td class="num">5</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">8:30 AM</td><td>Stanford</td><td><span class="div">U11</span> SRCA Spartans vs Denver Dynamites</td><td class="link"><a href="https://www.youtube.com/watch?v=OTsKq9Bejrc" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">4</td><td class="num zero">0</td><td class="num">3</td><td class="num">2</td><td class="num total">9</td><td class="num">9</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">8:30 AM</td><td>Sycamore 2</td><td><span class="div">U15</span> SRCA Stars vs BCA Bravos</td><td class="link"><a href="https://www.youtube.com/watch?v=cRtQAdr2Iv4" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">8</td><td class="num">2</td><td class="num">1</td><td class="num zero">0</td><td class="num total">11</td><td class="num">11</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">8:30 AM</td><td>Sycamore 3</td><td><span class="div">U15</span> DCL Legends vs CCA Centurions</td><td class="link"><a href="https://www.youtube.com/watch?v=Ehy_YUyL1aA" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">4</td><td class="num">1</td><td class="num">2</td><td class="num">1</td><td class="num total">8</td><td class="num">8</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">10:30 AM</td><td>HPMS</td><td><span class="div">U11</span> Strikers Tensors vs CKCA All Stars</td><td class="link"><a href="https://www.youtube.com/watch?v=ZCfmAUYg6jI" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">3</td><td class="num">1</td><td class="num zero">0</td><td class="num">2</td><td class="num total">6</td><td class="num">4</td><td class="num">2</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">10:30 AM</td><td>PMS-1</td><td><span class="div">U9</span> BCA Vikings vs CCA Little Masters</td><td class="link"><a href="https://www.youtube.com/watch?v=4ASTGplnoD8" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">1</td><td class="num zero">0</td><td class="num">2</td><td class="num total">5</td><td class="num">1</td><td class="num">4</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">10:30 AM</td><td>PMS-2</td><td><span class="div">U9</span> PCL Avengers vs TCA Tigers</td><td class="link"><a href="https://www.youtube.com/watch?v=E9YB7U8wpP0" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">3</td><td class="num">1</td><td class="num">2</td><td class="num">2</td><td class="num total">8</td><td class="num">8</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">1:30 PM</td><td>4Leaf East</td><td><span class="div">U13</span> DCL Legends vs SDCCYA Bolts</td><td class="link"><a href="https://www.youtube.com/watch?v=Dq1M6yfWnqM" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num zero">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num total">3</td><td class="num">1</td><td class="num">2</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">1:30 PM</td><td>CTS West</td><td><span class="div">U11</span> BCA Challengers vs CCA Tornados</td><td class="link"><a href="https://www.youtube.com/watch?v=s8wLQ60Yd4k" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">3</td><td class="num zero">0</td><td class="num">3</td><td class="num total">8</td><td class="num">8</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">1:30 PM</td><td>Stanford</td><td><span class="div">U11</span> CFC Raptors vs MSKICA Cheetahs</td><td class="link"><a href="https://www.youtube.com/watch?v=_upXtKEUFbs" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">1</td><td class="num">1</td><td class="num zero">0</td><td class="num zero">0</td><td class="num total">2</td><td class="num">2</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">1:30 PM</td><td>Sycamore 2</td><td><span class="div">U13</span> USCA Islanders vs Denver Dynamites</td><td class="link"><a href="https://www.youtube.com/watch?v=XV4VOKI0heY" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">3</td><td class="num">6</td><td class="num">1</td><td class="num">1</td><td class="num total">11</td><td class="num">9</td><td class="num">2</td><td class="note"></td></tr><tr data-day="2026-11-26"><td class="nowrap">Thu 26</td><td class="nowrap">1:30 PM</td><td>Sycamore 3</td><td><span class="div">U15</span> Strikers Tensors vs SDCCYA Bolts</td><td class="link"><a href="https://www.youtube.com/watch?v=_srqElWL67I" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">2</td><td class="num zero">0</td><td class="num">1</td><td class="num total">5</td><td class="num">5</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">8:30 AM</td><td>4Leaf East</td><td><span class="div">U13</span> DCL Legends vs Strikers Tensors</td><td class="link"><a href="https://www.youtube.com/watch?v=kHiEioqHofA" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">1</td><td class="num">2</td><td class="num">1</td><td class="num zero">0</td><td class="num total">4</td><td class="num">4</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">8:30 AM</td><td>CTS West</td><td><span class="div">U13</span> SDCCYA Bolts vs BCA Mavericks</td><td class="link"><a href="https://www.youtube.com/watch?v=T5Zpr5HewDs" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">1</td><td class="num">5</td><td class="num">3</td><td class="num zero">0</td><td class="num total">9</td><td class="num">9</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">8:30 AM</td><td>Stanford</td><td><span class="div">U11</span> SRCA Spartans vs MSKICA Cheetahs</td><td class="link"><a href="https://www.youtube.com/watch?v=VDeKeKBlF1k" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num">3</td><td class="num total">14</td><td class="num">14</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">8:30 AM</td><td>Sycamore 2</td><td><span class="div">U15</span> DCL Legends vs SDCCYA Bolts</td><td class="link"><a href="https://www.youtube.com/watch?v=-V1NIv884T0" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">3</td><td class="num">2</td><td class="num">1</td><td class="num">1</td><td class="num total">7</td><td class="num">7</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">8:30 AM</td><td>Sycamore 3</td><td><span class="div">U15</span> SRCA Stars vs Strikers Tensors</td><td class="link"><a href="https://www.youtube.com/watch?v=b2klLNZmNaU" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">7</td><td class="num">2</td><td class="num">2</td><td class="num">1</td><td class="num total">12</td><td class="num">12</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">10:30 AM</td><td>HPMS</td><td><span class="div">U11</span> BCA Challengers vs Strikers Tensors</td><td class="link"><a href="https://www.youtube.com/watch?v=twMnFKL59U4" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">1</td><td class="num">1</td><td class="num zero">0</td><td class="num total">4</td><td class="num">4</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">10:30 AM</td><td>PMS-1</td><td><span class="div">U9</span> TCA Tigers vs CCA Little Masters</td><td class="link"><a href="https://www.youtube.com/watch?v=azY01hx_H3M" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num">1</td><td class="num total">1</td><td class="num">1</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">10:30 AM</td><td>PMS-2</td><td><span class="div">U9</span> PCL Avengers vs BCA Vikings</td><td class="link"><a href="https://www.youtube.com/watch?v=kpa0uU5k_i4" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">2</td><td class="num">2</td><td class="num">1</td><td class="num total">7</td><td class="num">7</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">1:30 PM</td><td>4Leaf East</td><td><span class="div">U13</span> SRCA Warriors vs USCA Islanders</td><td class="link"><a href="https://www.youtube.com/watch?v=2vu0UEn9jMg" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">1</td><td class="num">1</td><td class="num zero">0</td><td class="num total">4</td><td class="num">4</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">1:30 PM</td><td>CTS West</td><td><span class="div">U11</span> CCA Tornados vs CKCA All Stars</td><td class="link"><a href="https://www.youtube.com/watch?v=UVd86PJXLzg" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero total">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="note">No video ad starts in the feed log during this stream&#x27;s window.</td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">1:30 PM</td><td>Stanford</td><td><span class="div">U11</span> CFC Raptors vs Denver Dynamites</td><td class="link"><a href="https://www.youtube.com/watch?v=Ik5C76xsVR0" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">4</td><td class="num">8</td><td class="num">5</td><td class="num">3</td><td class="num total">20</td><td class="num">20</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">1:30 PM</td><td>Sycamore 2</td><td><span class="div">U13</span> Denver Dynamites vs CCA Stars</td><td class="link"><a href="https://www.youtube.com/watch?v=DZcnU9mu5bk" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">4</td><td class="num">1</td><td class="num zero">0</td><td class="num zero">0</td><td class="num total">5</td><td class="num">5</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-27"><td class="nowrap">Fri 27</td><td class="nowrap">1:30 PM</td><td>Sycamore 3</td><td><span class="div">U15</span> BCA Bravos vs CCA Centurions</td><td class="link"><a href="https://www.youtube.com/watch?v=7m-OYu7NbPQ" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">5</td><td class="num">6</td><td class="num">4</td><td class="num">3</td><td class="num total">18</td><td class="num">18</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">8:30 AM</td><td>4Leaf East</td><td><span class="div">U13</span> SDCCYA Bolts vs Strikers Tensors</td><td class="link"><a href="https://www.youtube.com/watch?v=EH4w9cWs1t8" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">1</td><td class="num">3</td><td class="num">1</td><td class="num">1</td><td class="num total">6</td><td class="num">6</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">8:30 AM</td><td>CTS West</td><td><span class="div">U13</span> SRCA Warriors vs Denver Dynamites</td><td class="link"><a href="https://www.youtube.com/watch?v=k035NSGp2kU" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">3</td><td class="num zero">0</td><td class="num">1</td><td class="num total">6</td><td class="num">6</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">8:30 AM</td><td>Stanford</td><td><span class="div">U11</span> MSKICA Cheetahs vs Denver Dynamites</td><td class="link"><a href="https://www.youtube.com/watch?v=byJTUSHgb9w" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num zero">0</td><td class="num zero">0</td><td class="num">1</td><td class="num">5</td><td class="num total">6</td><td class="num">6</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">8:30 AM</td><td>Sycamore 2</td><td><span class="div">U15</span> Strikers Tensors vs CCA Centurions</td><td class="link"><a href="https://www.youtube.com/watch?v=pcBbAnQU5Ic" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">3</td><td class="num">1</td><td class="num">3</td><td class="num">1</td><td class="num total">8</td><td class="num">8</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">8:30 AM</td><td>Sycamore 3</td><td><span class="div">U15</span> BCA Bravos vs SDCCYA Bolts</td><td class="link"><a href="https://www.youtube.com/watch?v=qGOVz_IDEMo" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num total">5</td><td class="num">5</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">10:30 AM</td><td>HPMS</td><td><span class="div">U11</span> CCA Tornados vs Strikers Tensors</td><td class="link"><a href="https://www.youtube.com/watch?v=OX2JhKGWw38" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">1</td><td class="num">2</td><td class="num">2</td><td class="num total">7</td><td class="num">7</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">10:30 AM</td><td>PMS-1</td><td><span class="div">U9</span> BCA Vikings vs TCA Tigers</td><td class="link"><a href="https://www.youtube.com/watch?v=4LQwep9ATFY" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero total">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="note">No video ad starts in the feed log during this stream&#x27;s window.</td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">10:30 AM</td><td>PMS-2</td><td><span class="div">U9</span> PCL Avengers vs CCA Little Masters</td><td class="link"><a href="https://www.youtube.com/watch?v=CwbeDaYjV1c" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">1</td><td class="num zero">0</td><td class="num zero">0</td><td class="num">1</td><td class="num total">2</td><td class="num">2</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">1:30 PM</td><td>4Leaf East</td><td><span class="div">U13</span> DCL Legends vs BCA Mavericks</td><td class="link"><a href="https://www.youtube.com/watch?v=z7K-gm8ttHw" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">1</td><td class="num">1</td><td class="num zero">0</td><td class="num zero">0</td><td class="num total">2</td><td class="num">2</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">1:30 PM</td><td>CTS West</td><td><span class="div">U11</span> BCA Challengers vs CKCA All Stars</td><td class="link"><a href="https://www.youtube.com/watch?v=un5Cbx-DBJ8" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">2</td><td class="num">1</td><td class="num">1</td><td class="num zero">0</td><td class="num total">4</td><td class="num">4</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">1:30 PM</td><td>Stanford</td><td><span class="div">U11</span> SRCA Spartans vs CFC Raptors</td><td class="link"><a href="https://www.youtube.com/watch?v=SAC2-DX7MeU" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">1</td><td class="num">1</td><td class="num zero">0</td><td class="num">1</td><td class="num total">3</td><td class="num">3</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">1:30 PM</td><td>Sycamore 2</td><td><span class="div">U13</span> CCA Stars vs USCA Islanders</td><td class="link"><a href="https://www.youtube.com/watch?v=g8cTX9QC6lE" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">1</td><td class="num">1</td><td class="num">2</td><td class="num zero">0</td><td class="num total">4</td><td class="num">4</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-28"><td class="nowrap">Sat 28</td><td class="nowrap">1:30 PM</td><td>Sycamore 3</td><td><span class="div">U15</span> DCL Legends vs SRCA Stars</td><td class="link"><a href="https://www.youtube.com/watch?v=gqHDfldgtXU" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">3</td><td class="num">2</td><td class="num">2</td><td class="num zero">0</td><td class="num total">7</td><td class="num">7</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">8:30 AM</td><td>4Leaf East</td><td><span class="div">U13</span> SRCA Warriors vs Strikers Tensors</td><td class="link"><a href="https://www.youtube.com/watch?v=63Q8uHq9iPw" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num">3</td><td class="num total">14</td><td class="num">10</td><td class="num">4</td><td class="note"></td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">8:30 AM</td><td>CTS West</td><td><span class="div">U13</span> SDCCYA Bolts vs Denver Dynamites</td><td class="link"><a href="https://www.youtube.com/watch?v=yW6UXLW-mxc" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">4</td><td class="num total">18</td><td class="num">14</td><td class="num">4</td><td class="note"></td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">8:30 AM</td><td>Stanford</td><td><span class="div">U11</span> SRCA Spartans vs CCA Tornados</td><td class="link"><a href="https://www.youtube.com/watch?v=6L0nI3uVUHg" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">6</td><td class="num">5</td><td class="num">4</td><td class="num">4</td><td class="num total">19</td><td class="num">16</td><td class="num">3</td><td class="note"></td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">8:30 AM</td><td>Sycamore 2</td><td><span class="div">U15</span> CCA Centurions vs SRCA Stars</td><td class="link"><a href="https://www.youtube.com/watch?v=Iic1r3h0xYg" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">4</td><td class="num total">18</td><td class="num">13</td><td class="num">5</td><td class="note"></td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">8:30 AM</td><td>Sycamore 3</td><td><span class="div">U15</span> DCL Legends vs Strikers Tensors</td><td class="link"><a href="https://www.youtube.com/watch?v=Mw4m_jW7QvI" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">4</td><td class="num total">18</td><td class="num">18</td><td class="num zero">0</td><td class="note"></td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">9:00 AM</td><td>PMS-1</td><td><span class="div">U9</span> PCL Avengers vs CCA Little Masters</td><td class="link"><a href="https://www.youtube.com/watch?v=zPtk6RsZ7SU" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero total">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="note">No video ad starts in the feed log during this stream&#x27;s window.</td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">9:00 AM</td><td>PMS-2</td><td><span class="div">U9</span> BCA Vikings vs TCA Tigers</td><td class="link"><a href="https://www.youtube.com/watch?v=pKKZTYynSJw" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">6</td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num total">21</td><td class="num">19</td><td class="num">2</td><td class="note"></td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">9:30 AM</td><td>FCP</td><td><span class="div">U15</span> BCA Bravos vs SDCCYA Bolts</td><td class="link"><a href="https://www.youtube.com/watch?v=D0Dm2UAIifY" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero total">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="note">FCP is not a Pulse Play ground, so it has no feed and no plays in this log.</td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">9:30 AM</td><td>HPMS</td><td><span class="div">U11</span> MSKICA Cheetahs vs Strikers Tensors</td><td class="link"><a href="https://www.youtube.com/watch?v=A3fN0Ju_eX0" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">6</td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num total">21</td><td class="num">19</td><td class="num">2</td><td class="note"></td></tr><tr data-day="2026-11-29"><td class="nowrap">Sun 29</td><td class="nowrap">12:45 PM</td><td>CTS West</td><td><span class="div">U11</span> CKCA All Stars vs CFC Raptors</td><td class="link"><a href="https://www.youtube.com/watch?v=xAuPUDjnXx8" target="_blank" rel="noopener noreferrer">Watch</a></td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num total">4</td><td class="num zero">0</td><td class="num">4</td><td class="note"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="ground">
+    <h2>By ground</h2>
+    <p class="caption">Video ad starts rolled up across November 26 to 29.</p>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="bar-row"><div class="bar-label">Stanford</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:100%"></div></div><div class="bar-val">73</div></div>
+<div class="bar-row"><div class="bar-label">Sycamore 3</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:100%"></div></div><div class="bar-val">73</div></div>
+<div class="bar-row"><div class="bar-label">Sycamore 2</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:88%"></div></div><div class="bar-val">64</div></div>
+<div class="bar-row"><div class="bar-label">CTS West</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:74%"></div></div><div class="bar-val">54</div></div>
+<div class="bar-row"><div class="bar-label">4Leaf East</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:63%"></div></div><div class="bar-val">46</div></div>
+<div class="bar-row"><div class="bar-label">HPMS</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:52%"></div></div><div class="bar-val">38</div></div>
+<div class="bar-row"><div class="bar-label">PMS-2</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:52%"></div></div><div class="bar-val">38</div></div>
+<div class="bar-row"><div class="bar-label">PMS-1</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:8%"></div></div><div class="bar-val">6</div></div>
+<div class="bar-row"><div class="bar-label">FCP</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:0%"></div></div><div class="bar-val">0</div></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ground</th>
+            <th class="num">Streams</th>
+            <th class="num">With plays</th>
+            <th class="num">DSR</th>
+            <th class="num">Fremont</th>
+            <th class="num">Lunch</th>
+            <th class="num">Grizzlies</th>
+            <th class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Stanford</td><td class="num">7</td><td class="num">7</td><td class="num">20</td><td class="num">19</td><td class="num">16</td><td class="num">18</td><td class="num total">73</td></tr><tr><td>Sycamore 3</td><td class="num">7</td><td class="num">7</td><td class="num">28</td><td class="num">19</td><td class="num">15</td><td class="num">11</td><td class="num total">73</td></tr><tr><td>Sycamore 2</td><td class="num">7</td><td class="num">7</td><td class="num">27</td><td class="num">18</td><td class="num">12</td><td class="num">7</td><td class="num total">64</td></tr><tr><td>CTS West</td><td class="num">8</td><td class="num">7</td><td class="num">17</td><td class="num">19</td><td class="num">9</td><td class="num">9</td><td class="num total">54</td></tr><tr><td>4Leaf East</td><td class="num">7</td><td class="num">7</td><td class="num">13</td><td class="num">19</td><td class="num">9</td><td class="num">5</td><td class="num total">46</td></tr><tr><td>HPMS</td><td class="num">4</td><td class="num">4</td><td class="num">13</td><td class="num">8</td><td class="num">8</td><td class="num">9</td><td class="num total">38</td></tr><tr><td>PMS-2</td><td class="num">4</td><td class="num">4</td><td class="num">12</td><td class="num">8</td><td class="num">9</td><td class="num">9</td><td class="num total">38</td></tr><tr><td>PMS-1</td><td class="num">4</td><td class="num">2</td><td class="num">2</td><td class="num">1</td><td class="num zero">0</td><td class="num">3</td><td class="num total">6</td></tr><tr><td>FCP</td><td class="num">1</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero total">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="source">
+    <h2>Source and limits</h2>
+    <p class="intro">Read-only from the Pulse Play feed log on December 1, 2026. Times are PT.</p>
+    <ul class="source-list">
+      <li>Video ad plays come from the Pulse Play feed log, which records each time a video ad was selected, with the ground, ad, and timestamp. The November 26 to 29 window is complete in that log.</li>
+      <li>The feed log only records video ads. Stills (Interval Flyer, Thank you, Volunteer detail) do not appear there, so they are not in the 392 video counts. On November 26 to 28 those stills may have been run manually from the Pulse Play page, and this source cannot count them.</li>
+      <li>On November 29, some automatic cycles may have included stills. Auto-run estimates for Sunday stills, from automatic fires (not observed plays), are Thank you 15, Volunteer 10, and Flyer 0. Those estimates are not included in the 392 total. Sunday’s 133 video plays are observed from the feed log and include automatic and any extra manual video plays.</li>
+      <li>A play is mapped to a stream if it falls from 60 minutes before that stream’s start until the next stream on the same ground, or 8:00 PM PT for the last game of the day. On November 29, plays within 12 minutes of an automatic fire are assigned to that fire’s match, so the 8:30 CTS West post-game at 1:11 PM PT is not credited to the 12:45 stream.</li>
+      <li>The app database has no per-play history. The YouTube recording for each stream could be sampled for full-screen ads, including stills; that was not done here.</li>
+    </ul>
+    <div class="est">
+      <h3>Sunday still estimates (not in the 392)</h3>
+      <p class="caption" style="margin:0">Labeled estimates only, from automatic fires on November 29. Flyer is estimated at 0 because automatic playlists skip ads whose label or description contains “flyer.”</p>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">Pulse Play · PSD Thanksgiving 2026 ad plays. Video counts from the Pulse Play feed log. Not for operational control of live streams.</div>
+</footer>
+<script>
+(function () {
+  var buttons = document.querySelectorAll(".filters button");
+  var rows = document.querySelectorAll("#stream-table tbody tr");
+  var caption = document.getElementById("stream-caption");
+  var labels = {
+    all: "All 49 PSD streams",
+    "2026-11-26": "Thursday, November 26",
+    "2026-11-27": "Friday, November 27",
+    "2026-11-28": "Saturday, November 28",
+    "2026-11-29": "Sunday, November 29"
+  };
+  function apply(day) {
+    var shown = 0, plays = 0, n = 0;
+    rows.forEach(function (row) {
+      var match = day === "all" || row.getAttribute("data-day") === day;
+      row.style.display = match ? "" : "none";
+      if (match) {
+        n += 1;
+        var cells = row.querySelectorAll("td.num");
+        // Total is the 5th numeric cell (DSR, Fremont, Lunch, Grizzlies, Total)
+        plays += parseInt(cells[4].textContent, 10) || 0;
+        shown += 1;
+      }
+    });
+    caption.textContent = (labels[day] || "Streams") + ", " + plays + " video plays in this view. Per-ad counts are for all starts. “On feed” went out to a connected box; “No puller” means the ad was selected when no box was pulling that ground.";
+    buttons.forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-filter") === day ? "true" : "false");
+    });
+  }
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      apply(btn.getAttribute("data-filter"));
+    });
+  });
+})();
+</script>
+</body>
+</html>
